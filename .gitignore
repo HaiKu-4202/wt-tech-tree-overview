@@ -1,0 +1,7 @@
+# generation leftovers / build scratch
+assets/raw/
+dist/
+node_modules/
+*.genie
+.workbuddy/
+_zoom.html

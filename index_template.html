@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>战争雷霆研发计算器 · 全科技树</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root{
+  --sidew:380px;
+  --bg:#f2f5f9; --bg2:#ffffff; --panel:#f7f9fc; --panel2:#eef3f9;
+  --line:#d6e0ea; --txt:#17212e; --txt2:#4c5c6f; --txt3:#8190a3;
+  --accent:#2e7ce8; --gold:#c8901c; --gold2:#8f6412;
+  --tt:#3f73c8; --prem:#b8860f; --pack:#9a52c4; --sq:#2f9166; --event:#c1701f; --mkt:#1f8fa0; --hidden:#6c7887;
+  --red:#d6453d; --green:#2e9e46;
+  --cellW:172px; --cellH:80px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:14px;overflow:hidden;display:flex;flex-direction:column;height:100vh}
+button{font-family:inherit;cursor:pointer}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#c3cedb;border-radius:5px;border:2px solid #eef2f7}
+::-webkit-scrollbar-thumb:hover{background:#a9b8c9}
+::-webkit-scrollbar-track{background:#eef2f7}
+
+/* header */
+#top{height:56px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 16px;background:linear-gradient(180deg,#ffffff,#f4f7fb);border-bottom:1px solid var(--line);position:relative;z-index:20;box-shadow:0 1px 4px rgba(30,50,80,.06)}
+#top .logo{font-size:18px;font-weight:800;letter-spacing:.5px;white-space:nowrap;color:#17212e}
+#top .logo b{color:var(--gold)}
+#top .ver{font-size:11px;color:var(--txt2);background:#eef3f9;border:1px solid var(--line);padding:2px 8px;border-radius:10px;white-space:nowrap}
+#searchWrap{position:relative;margin-left:auto}
+#search{width:230px;background:#ffffff;border:1px solid var(--line);color:var(--txt);padding:7px 12px;border-radius:8px;font-size:13px;outline:none}
+#search::placeholder{color:#93a1b3}
+#search:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,124,232,.12)}
+#searchResults{position:absolute;top:40px;right:0;width:320px;max-height:340px;overflow:auto;background:#ffffff;border:1px solid var(--line);border-radius:8px;display:none;z-index:50;box-shadow:0 10px 28px rgba(30,50,80,.18)}
+#searchResults .sr{padding:8px 12px;cursor:pointer;border-bottom:1px solid #edf2f8;font-size:13px}
+#searchResults .sr:hover{background:#f1f6fc}
+#searchResults .sr small{color:var(--txt2);display:block;font-size:11px}
+.iconbtn{background:#f2f6fb;border:1px solid var(--line);color:var(--txt);width:34px;height:34px;border-radius:8px;font-size:16px;display:flex;align-items:center;justify-content:center}
+.iconbtn:hover{border-color:var(--accent);background:#e9f2fd}
+
+/* nation / branch bar */
+#bar{display:flex;align-items:center;gap:8px;padding:8px 16px;background:#ffffff;border-bottom:1px solid var(--line);flex-wrap:wrap;position:relative;z-index:15;flex-shrink:0}
+.nat{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#f3f6fb;color:var(--txt2);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.nat .fl{font-size:15px}
+.nat:hover{border-color:#a9bdd4;color:var(--txt)}
+.nat.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#branches{display:flex;gap:6px;margin-left:12px}
+.br{padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:#f3f6fb;color:var(--txt2);font-size:13px}
+.br.on{background:#fdf4e0;color:#7a560e;border-color:var(--gold);font-weight:700}
+.br:hover{color:var(--txt)}
+#legend{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap;font-size:11px;color:var(--txt2)}
+.lg{display:flex;align-items:center;gap:4px}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* main layout */
+#main{display:flex;flex:1;min-height:0;position:relative}
+#leftCol{flex:1;display:flex;flex-direction:column;min-width:0}
+#treeWrap{flex:1;position:relative;overflow:hidden;min-height:0;background:#f2f5f9}
+#treeScroll{position:absolute;inset:0;overflow:auto;z-index:1;display:flex;touch-action:pan-x pan-y;cursor:grab;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+#treeScroll.dragging{cursor:grabbing}
+#treeScroll.dragging .node{pointer-events:none}
+#nodes img,.folderPop img{-webkit-user-drag:none;user-drag:none}
+/* fixed background inside the tree viewport: waving flag + 4 evenly spaced oil-painted figures */
+#treeBg{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;contain:strict;transform:translateZ(0);background:radial-gradient(circle at 30% 20%,#ffffff 0%,#edf1f7 75%)}
+#bgFlag{position:absolute;left:0;top:17%;width:100%;height:auto;aspect-ratio:4/1;object-fit:fill;opacity:.5;transform:translateZ(0);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 16%,#000 80%,transparent 100%),linear-gradient(90deg,transparent 0%,#000 6%,#000 94%,transparent 100%);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,transparent 0%,#000 16%,#000 80%,transparent 100%),linear-gradient(90deg,transparent 0%,#000 6%,#000 94%,transparent 100%);mask-composite:intersect}
+#bgVeil{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(247,249,252,.97) 0%,rgba(247,249,252,.97) 15%,rgba(247,249,252,.88) 18%,rgba(247,249,252,.36) 27%,rgba(247,249,252,.34) 50%,rgba(247,249,252,.86) 58%,rgba(247,249,252,.96) 62%,rgba(247,249,252,.97) 100%),
+  linear-gradient(90deg,rgba(247,249,252,.94) 0%,rgba(247,249,252,.66) 4%,rgba(247,249,252,.16) 16%,rgba(247,249,252,.12) 78%,rgba(247,249,252,.55) 93%,rgba(247,249,252,.94) 100%)}
+#bgTitle{position:absolute;right:24px;top:10px;text-align:right;z-index:2}
+#bgTitle .bn{font-size:34px;font-weight:800;letter-spacing:5px;color:#1a2635;opacity:.14;line-height:1.1;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+#bgTitle .bs{font-size:11px;letter-spacing:2px;color:#1a2635;opacity:.36;margin-top:3px}
+#bgFigs{position:absolute;left:0;right:0;bottom:0;height:68%;display:grid;grid-template-columns:repeat(4,1fr);align-items:end;padding:0 3% 16px;z-index:1}
+#bgFigs .bgStrip{display:none}
+#bgFigs.stripMode{display:flex;justify-content:center;width:var(--sw,100%);margin:0 auto;padding:0 0 16px}
+#bgFigs.stripMode .bgfig{flex:1 1 0;justify-content:flex-start}
+#bgFigs.stripMode .fgslot{display:none}
+#bgFigs.stripMode .bgStrip{display:block;position:absolute;left:0;right:0;top:32px;bottom:16px;width:100%;height:calc(100% - 48px);object-fit:contain;object-position:center bottom;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(40,60,90,.28)) brightness(.98) saturate(.96);opacity:.9}
+.bgfig{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.bgfig .fgslot{position:relative;width:94%;height:calc(100% - 34px);display:flex;align-items:flex-end;justify-content:center}
+.bgfig img{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 10px 18px rgba(40,60,90,.28)) brightness(.98) saturate(.96);opacity:.9;display:none}
+.bgfig.hasimg img{display:block}
+.bgfig .fgph{position:absolute;left:5%;right:5%;bottom:0;height:82%;border:2px dashed rgba(122,142,172,.40);border-radius:12px;background:rgba(255,255,255,.20);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#8494ab;font-size:11px;letter-spacing:2px}
+.bgfig.hasimg .fgph{display:none}
+.bgfig .fgph .plus{font-size:24px;line-height:1;opacity:.5;font-weight:300}
+#figModal{position:fixed;inset:0;z-index:120;background:rgba(20,30,45,.42);display:flex;align-items:center;justify-content:center;padding:20px}
+#figModal[hidden]{display:none}
+#figBox{background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(20,35,60,.28);width:min(720px,94vw);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+#figBox .fhd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);font-size:14px;font-weight:800;color:var(--txt)}
+#figBox .fhd button{background:none;border:none;font-size:22px;line-height:1;color:var(--txt2);cursor:pointer;padding:0 4px}
+#figBox .fbd{padding:16px 18px;overflow:auto}
+#figSlots{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fslot{border:1px solid var(--line);border-radius:10px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#fafcff}
+.fslot.dragover{border-color:var(--accent);background:#eef5ff}
+.fslot .fnm{font-size:12px;font-weight:700;color:var(--txt);text-align:center;min-height:32px;display:flex;align-items:center;justify-content:center;line-height:1.35}
+.fslot .fprev{width:100%;height:150px;border:2px dashed rgba(122,142,172,.45);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#93a2b8;font-size:11px;overflow:hidden;background:#fff}
+.fslot.hasimg .fprev{border-style:solid;border-color:var(--line)}
+.fslot .fprev img{max-width:100%;max-height:100%;object-fit:contain}
+.fslot .fbtns{display:flex;gap:6px}
+.fslot .fbtns button{font-size:11px;padding:4px 9px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--txt);cursor:pointer;font-family:inherit}
+.fslot .fbtns button:hover{border-color:var(--accent);color:var(--accent)}
+.figtip{margin-top:14px;font-size:11.5px;color:var(--txt2);line-height:1.75}
+.bgfig .fgn{order:-1;margin:0 0 6px;font-size:13px;letter-spacing:3px;color:#6d5210;opacity:.88;text-shadow:0 1px 2px rgba(255,255,255,.95);font-family:"Songti SC","STSong","SimSun",serif;white-space:nowrap;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#treeInner{position:relative;z-index:1;flex:0 0 auto;margin:auto;padding:20px 40px 60px 150px;will-change:transform;backface-visibility:hidden}
+#treeScroll.scrolling .node{pointer-events:none!important}
+#arrows{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.ranklabel{position:absolute;left:14px;width:120px;font-size:12px;color:var(--txt2)}
+.ranklabel .rn{font-size:20px;font-weight:800;color:var(--gold2);line-height:1}
+.ranklabel .ru{font-size:10px;color:var(--txt3);margin-top:3px;line-height:1.3}
+.ranksep{position:absolute;left:140px;height:1px;background:linear-gradient(90deg,#c9d5e2,transparent)}
+.vsep{position:absolute;width:2px;background:linear-gradient(180deg,rgba(110,132,160,.05),rgba(110,132,160,.55) 5%,rgba(110,132,160,.55) 95%,rgba(110,132,160,.05));pointer-events:none;z-index:0}
+
+/* vehicle node */
+.node{position:absolute;width:160px;height:88px;background:linear-gradient(180deg,#ffffff,#f1f5fa);border:1px solid #c6d2e0;border-radius:8px;cursor:pointer;overflow:hidden;transition:transform .08s,box-shadow .08s,border-color .08s;box-shadow:0 1px 3px rgba(30,50,80,.10);contain:layout paint style}
+.node:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(30,60,100,.18);border-color:var(--accent);z-index:5}
+.node .vimg{position:absolute;left:5px;right:5px;top:15px;bottom:25px;width:calc(100% - 10px);height:calc(100% - 40px);object-fit:contain;object-position:center;opacity:0;pointer-events:none}
+.node .vimg.in{opacity:.95}
+.node .ph{position:absolute;left:5px;right:5px;top:15px;bottom:25px;display:flex;align-items:center;justify-content:center;font-size:30px;opacity:.18;filter:grayscale(1);pointer-events:none}
+.node .r1{position:relative;z-index:2;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--txt2);padding:4px 6px 0}
+.node .rk{font-weight:800;color:#34475e;background:#e7eef7;border-radius:4px;padding:0 4px;font-size:10px}
+.node .br{margin-left:auto;color:#8f6412;font-weight:700;background:rgba(255,255,255,.86);border:1px solid #e6dcc4;border-radius:4px;padding:0 4px}
+.node .bb{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:8px 7px 4px;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.96) 45%)}
+.node .nm{font-size:12px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#17212e}
+.node .cost{font-size:10px;color:var(--txt2);display:flex;align-items:center;gap:4px;margin-top:1px}
+.node .cost .rp{color:#1f63c4;font-weight:700}
+.node .cost .ge{color:#9a6c12;font-weight:700}
+.node .cost .pk{color:#8a45b5;font-weight:700}
+.node .kind{position:absolute;top:4px;right:5px;z-index:3;font-size:9px;padding:0 4px;border-radius:3px;font-weight:700}
+.ticon{width:13px;height:13px;object-fit:contain;display:block;flex-shrink:0;opacity:.96}
+.ticon-s{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:3px}
+.dtypeicon{width:24px;height:24px;object-fit:contain;flex-shrink:0;margin-top:2px}
+.node .fold{margin-left:auto;font-size:9px;color:var(--txt3)}
+.node.inpath{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 10px rgba(46,124,232,.22)}
+.node.target{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 16px rgba(200,144,28,.42);z-index:6}
+.node.owned{opacity:.55}
+.node.owned::after{content:"✓";position:absolute;top:3px;left:5px;color:var(--green);font-weight:800;font-size:12px}
+.node.folder{background:linear-gradient(180deg,#f8fbff,#e8f0f9);border-color:#b8cade}
+.node.folder .fold{margin-left:auto;font-size:9px;padding:0 5px;border-radius:4px;background:#fbf1d6;color:#8f6412;border:1px solid #e6cf9a;font-weight:800}
+.node.folder.open{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px rgba(200,144,28,.3);z-index:7}
+#nodes.goal .node.inpath.folder:not(.owned)::before{content:"点击展开折叠组"}
+.folderPop{position:absolute;width:264px;background:linear-gradient(180deg,#ffffff,#f4f7fb);border:1px solid var(--gold);border-radius:10px;box-shadow:0 12px 30px rgba(30,50,80,.25);z-index:40;padding:8px;cursor:default;color:var(--txt)}
+.fphead{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--gold2);font-weight:800;padding:2px 4px 7px;border-bottom:1px solid var(--line);margin-bottom:6px;letter-spacing:.3px}
+.fpx{background:none;border:none;color:var(--txt2);font-size:13px;padding:0 4px;line-height:1}
+.fpx:hover{color:var(--txt)}
+.fpitem{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid transparent;border-radius:7px;cursor:pointer}
+.fpitem:hover{background:#eef4fb;border-color:#c9d8ea}
+.fpitem img{width:58px;height:38px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 2px 2px rgba(30,50,80,.25))}
+.fpitem .ph{width:58px;height:38px;font-size:22px;opacity:.3;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.fpinfo{flex:1;min-width:0}
+.fpname{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#17212e}
+.fpheadtag{font-size:9px;color:#fff;background:#b98a1c;border-radius:3px;padding:0 4px;margin-left:5px;font-weight:800;vertical-align:1px}
+.fpsub{font-size:10px;color:var(--txt2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fpsub .rp{color:#1f63c4;font-weight:700}
+.fpsub .ge{color:#9a6c12;font-weight:700}
+.fpsub .pk{color:#8a45b5;font-weight:700}
+.fpitem.owned{opacity:.55}
+.fpitem.owned .fpname{text-decoration:line-through}
+.fpitem.fpick{background:#eafaf0;border-color:#7cc98c}
+.fpcheck{color:var(--green);font-weight:800;font-size:14px;margin-left:2px}
+.fpitem.tgt{border-color:var(--gold);background:#fdf7e8}
+.fpitem.inp{border-color:var(--gold);box-shadow:0 0 0 1px rgba(200,144,28,.5)}
+.fpitem.clickable:hover{background:#fbf2dd}
+.fptip{font-size:10px;color:var(--txt3);padding:6px 4px 2px;border-top:1px solid var(--line);margin-top:6px;line-height:1.5}
+.node.k-prem{border-color:#d9b25a;background:linear-gradient(180deg,#fffaf0,#fdefd3)}
+.node.k-prem .nm{color:#7c5a12}
+.node.k-pack{border-color:#c9a3dd;background:linear-gradient(180deg,#fbf6ff,#f1e6fa)}
+.node.k-sq{border-color:#7fc4a4;background:linear-gradient(180deg,#f5fcf8,#e6f6ee)}
+.node.k-event{border-color:#e0b183;background:linear-gradient(180deg,#fffaf5,#fcebd8)}
+.node.k-mkt{border-color:#84c8d2;background:linear-gradient(180deg,#f4fcfd,#e2f4f7)}
+.node.k-hidden{opacity:.72;filter:grayscale(.75);border-color:#cfd8e3;background:linear-gradient(180deg,#f7f9fc,#edf1f6)}
+.node.k-hidden .hid{color:#7f8b9a;font-size:9px;letter-spacing:1px}
+
+/* special vehicle cards: SAME card shape as research cards (rank/branch/type top-left, BR box top-right, image, name + cost bottom-left); game colours & badges unchanged */
+.node.sp{box-shadow:0 2px 6px rgba(20,32,48,.22),inset 0 1px 0 rgba(255,255,255,.08)}
+.node.sp.k-prem{background:linear-gradient(105deg,#4d3b20 0%,#2f2619 100%);border-color:#a8843e}
+.node.sp.k-pack{background:linear-gradient(105deg,#443321 0%,#292219 100%);border-color:#977542}
+.node.sp.k-sq{background:linear-gradient(105deg,#3f6d42 0%,#284b2c 100%);border-color:#67a861}
+.node.sp.k-event,.node.sp.k-mkt{background:linear-gradient(105deg,#1e445f 0%,#142d42 100%);border-color:#3e7ca3}
+.node.sp.k-hidden{background:linear-gradient(105deg,#434d5b 0%,#2b323d 100%);border-color:#758499;opacity:.95;filter:none}
+.node.sp .r1{color:#dbe4ef}
+.node.sp .rk{background:rgba(255,255,255,.16);color:#f3f6fb}
+.node.sp .r1 .ticon{opacity:.95}
+.node.sp .br{margin-left:auto;color:#ffffff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.34);font-weight:700}
+.node.sp.k-sq .br{color:#d8f2d0}
+.node.sp .bb{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.45) 45%)}
+.node.sp .nm{font-size:12.5px;color:#f5f7fa;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.6)}
+.node.sp .cost{font-size:11px;color:#eef2f8;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.geicon{width:14px;height:11px;display:inline-block;vertical-align:-1px}
+.node.sp .geprice{color:#f0b949;font-weight:800;letter-spacing:.2px}
+.node.sp .pkword{color:#f3f3f3;font-weight:700;font-size:11px}
+.mkico{width:14px;height:14px;border:1.4px solid #d4dde8;border-radius:50%;font-size:9px;font-weight:800;color:#e7eef7;display:inline-flex;align-items:center;justify-content:center;line-height:1;box-sizing:border-box}
+.hidtag{font-size:10px;padding:0 4px;border-radius:2px;background:rgba(255,255,255,.14);color:#dfe6ef;font-weight:700}
+.spmedal{position:absolute;right:48px;top:2px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe08a,#bd821c 68%,#7e5310);border:1px solid #f5d88a;box-shadow:0 1px 2px rgba(0,0,0,.5);z-index:3;font-size:8px;line-height:11px;text-align:center;color:#5b3b05}
+.spevtmark{position:absolute;top:0;right:46px;width:11px;height:15px;background:linear-gradient(180deg,#e34b40,#b52b24);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);z-index:3}
+.vsep.hidvsep{width:2px;background:repeating-linear-gradient(180deg,rgba(110,132,160,.5) 0 6px,transparent 6px 12px)}
+.kindbadge{font-size:9px;padding:0 4px;border-radius:3px;font-weight:700;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+
+/* zoom controls */
+#zoom{position:absolute;bottom:16px;left:16px;display:flex;gap:6px;z-index:10;background:rgba(255,255,255,.94);padding:6px;border-radius:10px;border:1px solid var(--line);box-shadow:0 3px 10px rgba(30,50,80,.12)}
+#zoom button{width:32px;height:32px;background:#f2f6fb;border:1px solid var(--line);color:var(--txt);border-radius:6px;font-size:15px}
+#zoom button:hover{border-color:var(--accent);background:#e9f2fd}
+#zoom .zval{display:flex;align-items:center;padding:0 8px;font-size:12px;color:var(--txt2);min-width:48px;justify-content:center}
+#hint{position:absolute;bottom:16px;right:16px;font-size:11px;color:var(--txt2);background:rgba(255,255,255,.9);border:1px solid var(--line);padding:6px 10px;border-radius:8px;z-index:10}
+
+/* side panel */
+/* right detail panel: slide-out drawer (closed by default) */
+#side{width:var(--sidew);flex-shrink:0;background:var(--bg2);border-left:1px solid var(--line);overflow:hidden;position:relative;transition:width .28s cubic-bezier(.4,0,.2,1)}
+#side.closed{width:0;border-left-color:transparent}
+#sideIn{width:var(--sidew);height:100%;overflow-y:auto;box-sizing:border-box;transition:transform .28s cubic-bezier(.4,0,.2,1)}
+#side.closed #sideIn{transform:translateX(24px);opacity:.6}
+#sideClose{position:absolute;top:8px;right:10px;z-index:12;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:#f2f6fb;color:var(--txt2);font-size:14px;line-height:1}
+#sideClose:hover{color:var(--txt);border-color:var(--accent)}
+#sideOpen{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:12;display:none;align-items:center;gap:4px;padding:12px 6px;border:1px solid var(--line);border-right:none;border-radius:9px 0 0 9px;background:linear-gradient(90deg,#ffffff,#eef3f9);color:var(--gold2);font-size:11px;font-weight:700;writing-mode:vertical-rl;letter-spacing:2px;box-shadow:-4px 0 12px rgba(30,50,80,.14)}
+#sideOpen:hover{border-color:var(--gold);color:var(--txt)}
+#side.closed ~ #sideOpen{display:flex}
+.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec h3{font-size:13px;color:var(--gold2);margin-bottom:10px;display:flex;align-items:center;gap:6px;font-weight:700}
+.sec h3 .tag{font-size:10px;color:var(--txt3);font-weight:400;margin-left:auto}
+#empty{color:var(--txt3);font-size:13px;line-height:1.7;padding:30px 20px;text-align:center}
+#empty .big{font-size:40px;margin-bottom:12px}
+.vhead{display:flex;gap:10px;align-items:flex-start}
+.vhead .vn{font-size:17px;font-weight:800;line-height:1.2;color:#17212e}
+.vhead .ve{font-size:11px;color:var(--txt2)}
+.kchip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:5px;font-weight:700;color:#fff;margin-top:4px;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+.stat .l{font-size:10px;color:var(--txt3)}
+.stat .v{font-size:15px;font-weight:800;margin-top:1px;color:#17212e}
+.stat .v.rp{color:#1f63c4}.stat .v.sl{color:#34475c}.stat .v.ge{color:#9a6c12}.stat .v.pack{color:#8a45b5;font-size:13px}
+.pathlist{margin-top:6px;max-height:320px;overflow:auto}
+.pitem{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:12px;border:1px solid transparent}
+.pitem:hover{background:#f1f6fc}
+.pitem .idx{width:18px;height:18px;border-radius:50%;background:#e7eef7;color:#4c5c6f;font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pitem .pn{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#22303f}
+.pitem .prp{color:#1f63c4;font-weight:700;font-size:11px;white-space:nowrap}
+.pitem input{accent-color:var(--accent);cursor:pointer}
+/* custom already-researched picker (自定义) */
+.minibtn{margin-left:6px;padding:2px 8px;font-size:11px;font-weight:700;border-radius:5px;border:1px solid var(--gold);background:#fdf6e3;color:var(--gold2);cursor:pointer;vertical-align:1px}
+.minibtn:hover{background:#fbeec8;border-color:var(--gold2)}
+.minibtn.on{background:var(--green);border-color:var(--green);color:#fff}
+#customBar{display:none;margin:6px 0;padding:8px 9px;border-radius:8px;background:#effaf1;border:1px solid #bfe6c7;gap:8px;flex-direction:column}
+#customBar.show{display:flex}
+#customBar .cbtxt{font-size:11px;color:#215c2e;line-height:1.55}
+#customBar .cbtxt b{color:#15702a;font-size:12px}
+#customBar .cbbtns{display:flex;gap:6px}
+#customBar .cbtn{flex:1;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid}
+#customBar .cbtn.ok{background:var(--green);border-color:#228a3b;color:#fff}
+#customBar .cbtn.ok:hover{filter:brightness(1.05)}
+#customBar .cbtn.cancel{background:#fff;border-color:#c7d8cc;color:var(--txt2)}
+#nodes .node.picksel{border-color:#2e9e46;box-shadow:0 0 0 2px rgba(46,158,70,.55),0 0 14px rgba(46,158,70,.32);background:linear-gradient(180deg,#eafaf0,#d6f4dc)}
+#nodes .node.picksel .nm{color:#173d1e;text-shadow:none}
+#nodes .node.picksel .bb{background:linear-gradient(180deg,rgba(214,244,219,0),rgba(205,240,213,.96) 45%)}
+#nodes .node.picksel .r1,#nodes .node.picksel .cost{color:#215c2e;text-shadow:none}
+#nodes .node.picksel .rk{background:rgba(255,255,255,.75);color:#1d5b29}
+#nodes .node.picksel .br{background:rgba(255,255,255,.85);border-color:#8fd0a0;color:#1d5b29}
+#nodes .node.picksel .cost .rp{color:#1b5f9e}
+#nodes .node.picksel .cost .ge,#nodes .node.picksel .geprice{color:#7a5206}
+#nodes .node.picksel .pkword{color:#3f2d63}
+#nodes .node.picksel .hidtag{background:rgba(46,158,70,.18);color:#1d5b29}
+#nodes .node.picksel .mkico{border-color:#2e9e46;color:#1d5b29}
+#nodes.pickmode .node{cursor:crosshair}
+/* rank group header (I / II / III ...) — collapsible, with a whole-rank researched checkbox */
+.phead{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-top:6px;border-radius:6px;cursor:pointer;user-select:none;background:#f6f9fc;border:1px solid #e3eaf3}
+.phead:first-child{margin-top:0}
+.phead:hover{background:#eef4fb;border-color:#c9d8ea}
+.phead .caret{width:12px;font-size:10px;color:var(--txt3);flex-shrink:0;transition:transform .12s}
+.phead.closed .caret{transform:rotate(-90deg)}
+.phead .rnum{font-weight:800;color:#34475e;background:#e7eef7;border-radius:4px;padding:1px 7px;font-size:11px;flex-shrink:0}
+.phead .pinfo{flex:1;font-size:11px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phead .prp{color:#1f63c4;font-weight:700;font-size:11px;white-space:nowrap}
+.phead input{accent-color:var(--accent);cursor:pointer}
+.pbody{padding-left:8px;margin-left:9px;border-left:1px dashed #dbe4ee}
+.pbody.closed{display:none}
+.goalbar{display:flex;flex-direction:column;gap:7px}
+#goalSec .goalbar{margin-top:0}
+#vehicleSec{padding-bottom:26px}
+/* section order: normal click = vehicle attributes first; after 「设为研发目标」= research sections first, attributes last */
+#detail{flex-direction:column}
+#detail > .sec{order:10}
+#detail > #vehicleSec{order:1}
+#detail > #goalSec{order:2}
+#detail > #actionSec{order:3}
+#detail > #pathSec{order:4}
+#detail > #calcSec{order:5}
+#detail.goal > #goalSec{order:1}
+#detail.goal > #actionSec{order:2}
+#detail.goal > #pathSec{order:3}
+#detail.goal > #calcSec{order:4}
+#detail.goal > #vehicleSec{order:5}
+#detail:not(.goal) .goal-only{display:none!important}
+#actionSec{padding:10px 16px;border-bottom:1px solid var(--line)}
+#actionSec .btnrow{margin-top:0}
+/* keep the grouped blocks seamless like one card in each mode */
+#detail:not(.goal) #vehicleSec{border-bottom:none;padding-bottom:0}
+#detail:not(.goal) #goalSec{border-bottom:none;padding-top:10px;padding-bottom:0}
+#detail:not(.goal) #actionSec{padding-top:8px}
+#detail:not(.goal) #vehicleSec .stats{margin-bottom:2px}
+#detail.goal #goalSec{border-bottom:none;padding-bottom:0}
+#detail.goal #actionSec{padding-top:8px}
+.goalbtn{width:100%;padding:10px 12px;border-radius:9px;border:1px solid #d9b25a;background:linear-gradient(180deg,#fffaf0,#fdf1d8);color:#8f6412;font-size:13px;font-weight:800;letter-spacing:.4px;transition:.15s;text-align:center}
+.goalbtn:hover{border-color:var(--gold);filter:brightness(1.02)}
+.goalbtn.on{background:linear-gradient(180deg,#e0aa33,#c28a1c);border-color:#a8760f;color:#fff;box-shadow:0 4px 14px rgba(200,144,28,.35)}
+.goaltip{font-size:11px;color:var(--txt2);line-height:1.65}
+.goaltip b{color:var(--gold2)}
+/* stats table under the research-target button */
+.goaltab{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:1px}
+.goaltab th,.goaltab td{border:1px solid #e1e8f1;padding:4px 7px;text-align:left}
+.goaltab th{background:#f3f6fb;color:var(--txt2);font-weight:700;font-size:11px}
+.goaltab td{color:#22303f}
+.goaltab td:last-child,.goaltab th:last-child{text-align:right;white-space:nowrap}
+.goaltab td b{color:var(--gold2)}
+.goaltab tr.tot td{background:#fdf7e8;font-weight:700;color:#5b3f08}
+.goaltab tr.tot td:last-child{color:var(--gold2)}
+.goaltipnote{font-size:11px;color:var(--txt2);line-height:1.6;margin-top:6px}
+.goalleg{margin-bottom:3px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.lgk{display:inline-block;width:12px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px;box-sizing:border-box}
+.lgk.solid{border:2px solid #c8901c;background:#f7d065}
+.lgk.dash{border:1.5px dashed #c8901c;background:#fbe49b}
+#nodes.goal .node.inpath{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 12px rgba(200,144,28,.32);cursor:pointer}
+#nodes.goal .node.inpath:hover{transform:translateY(-2px);box-shadow:0 0 0 2px #d9a52e,0 0 20px rgba(200,144,28,.5);z-index:5}
+#nodes.goal .node.inpath:not(.owned)::before{content:"点击标记已研发";position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:9px;line-height:1;white-space:nowrap;padding:3px 6px;border-radius:4px;background:#b8860f;color:#fff;font-weight:800;opacity:0;transition:opacity .12s;pointer-events:none;z-index:7}
+#nodes.goal .node.inpath:not(.owned):hover::before{opacity:1}
+#nodes.goal .node.inpath.extra{border-style:dashed;border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 12px rgba(200,144,28,.32)}
+#nodes.goal .node.inpath.extra:hover{box-shadow:0 0 0 2px #d9a52e,0 0 20px rgba(200,144,28,.5)}
+#nodes.goal .node.inpath.extra:not(.owned)::before{background:#b8860f}
+
+/* research target / goal path: the WHOLE card turns gold (not only the border) */
+#nodes .node.target,
+#nodes.goal .node.inpath{
+  background:linear-gradient(180deg,#fff1b5 0%,#f7d065 100%);
+  border-color:#c8901c;
+  box-shadow:0 0 0 2px var(--gold),0 0 16px rgba(200,144,28,.45);
+}
+#nodes .node.target:hover,
+#nodes.goal .node.inpath:hover{border-color:#b07c12;box-shadow:0 0 0 2px #d9a52e,0 0 20px rgba(200,144,28,.55)}
+#nodes .node.target .bb,
+#nodes.goal .node.inpath .bb{background:linear-gradient(180deg,rgba(255,241,181,0),rgba(247,208,101,.96) 45%)}
+#nodes .node.target .r1,
+#nodes.goal .node.inpath .r1{color:#6b4e12}
+#nodes .node.target .rk,
+#nodes.goal .node.inpath .rk{background:rgba(255,255,255,.72);color:#5b3f08}
+#nodes .node.target .br,
+#nodes.goal .node.inpath .br{background:rgba(255,255,255,.88);border-color:#dfb44a;color:#7a560e}
+#nodes .node.target .nm,
+#nodes.goal .node.inpath .nm{color:#2b1d05;text-shadow:none}
+#nodes .node.target .cost,
+#nodes.goal .node.inpath .cost{color:#5b4310;text-shadow:none}
+#nodes .node.target .cost .rp,
+#nodes.goal .node.inpath .cost .rp{color:#1b4f9e}
+#nodes .node.target .cost .ge,
+#nodes.goal .node.inpath .cost .ge{color:#8a5a05}
+#nodes .node.target .cost .pk,
+#nodes.goal .node.inpath .cost .pk{color:#6b3a94}
+/* dark special cards also turn gold -> dark text for readability */
+#nodes .node.sp.target .geprice{color:#8a5a05}
+#nodes .node.sp.target .pkword{color:#4a3508}
+#nodes .node.sp.target .hidtag{background:rgba(255,255,255,.55);color:#4a3508}
+#nodes .node.sp.target .mkico{border-color:#7a560e;color:#5b3f08}
+/* rank-gate extras keep the dashed border, slightly paler gold */
+#nodes.goal .node.inpath.extra{background:linear-gradient(180deg,#fff8dc 0%,#fbe49b 100%);border-style:dashed;border-color:#c8901c}
+#nodes.goal .node.inpath.extra .bb{background:linear-gradient(180deg,rgba(255,248,220,0),rgba(251,228,155,.96) 45%)}
+.extag{font-size:9px;padding:0 4px;border-radius:3px;background:#fbf1d6;color:#8f6412;border:1px solid #e6cf9a;margin-right:4px;font-weight:700;vertical-align:1px}
+#planNote{font-size:11px;color:var(--txt3);line-height:1.7;margin-top:6px}
+#planNote b{color:var(--txt2)}
+.pgroup{font-size:10px;color:var(--gold2);font-weight:700;padding:8px 6px 4px;margin-top:4px;border-top:1px dashed #cfd9e5;letter-spacing:.3px}
+.pgroup span{color:var(--txt3);font-weight:400;margin-left:4px;letter-spacing:0}
+.pitem.done .pn{text-decoration:line-through;color:var(--txt3)}
+.pitem.done .prp{color:var(--txt3)}
+.pitem.tgt{border-color:var(--gold);background:#fdf7e8}
+.sumrow{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:#2c3a4a}
+.sumrow b{color:#1f63c4}
+.calc label{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--txt2);margin-bottom:8px;gap:8px}
+.calc input[type=number]{width:110px;background:#ffffff;border:1px solid var(--line);color:var(--txt);padding:5px 8px;border-radius:6px;font-size:13px;outline:none;text-align:right}
+.calc input[type=number]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,124,232,.1)}
+.calc input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+.calc select{background:#ffffff;border:1px solid var(--line);color:var(--txt);padding:5px;border-radius:6px;font-size:12px}
+.result{background:linear-gradient(180deg,#fcfdff,#f0f5fa);border:1px solid #c9d7e7;border-radius:10px;padding:12px;margin-top:10px}
+.result .big{font-size:26px;font-weight:800;color:#7c5a12;line-height:1.1}
+.result .big small{font-size:13px;color:var(--txt2);font-weight:400}
+.result .sub{font-size:12px;color:var(--txt2);margin-top:6px;line-height:1.6}
+.result .sub b{color:#17212e}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:12px;color:var(--accent);user-select:none}
+.rules{font-size:12px;color:var(--txt2);line-height:1.7}
+.rules h4{color:var(--txt);font-size:12.5px;margin:10px 0 4px}
+.rules table{width:100%;border-collapse:collapse;margin:6px 0;font-size:11px}
+.rules th,.rules td{border:1px solid var(--line);padding:3px 6px;text-align:center}
+.rules th{background:#eef3f9;color:var(--txt)}
+.rules ul{padding-left:18px}
+.rules li{margin:3px 0}
+.rules .hl{color:var(--gold2);font-weight:700}
+.btn{background:var(--accent);color:#fff;border:none;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:700}
+.btn.ghost{background:#f3f6fb;border:1px solid var(--line);color:var(--txt2)}
+.btn.ghost:hover{border-color:var(--accent);color:var(--txt)}
+.btn:hover{filter:brightness(1.06)}
+.btnrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#ffffff;color:var(--txt);padding:10px 18px;border-radius:8px;border:1px solid var(--line);font-size:13px;opacity:0;transition:opacity .3s;z-index:100;pointer-events:none;box-shadow:0 8px 24px rgba(30,50,80,.2)}
+#toast.show{opacity:1}
+/* hidden-vehicle switch (top-right): framed track + sliding square knob + 是/否 */
+#hidWrap{position:relative;display:flex;align-items:center;gap:7px;flex-shrink:0;margin-left:2px;padding-left:12px;border-left:1px solid var(--line);font-size:12px;font-weight:700;color:var(--txt2);cursor:pointer;user-select:none;-webkit-user-select:none;white-space:nowrap}
+#hidWrap:hover{color:var(--txt)}
+#hidWrap .hlab{letter-spacing:.5px}
+#hidToggle{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.wttrack{position:relative;display:inline-block;width:48px;height:24px;flex-shrink:0;border:2px solid #93a6bc;border-radius:2px;background:linear-gradient(180deg,#dbe4ef,#eff4fb);box-shadow:inset 0 2px 4px rgba(22,42,72,.28),0 1px 0 rgba(255,255,255,.8);transition:border-color .16s,background .16s,box-shadow .16s}
+.wtknob{position:absolute;top:1px;left:1px;width:18px;height:18px;border-radius:1px;border:1px solid #9eafc3;background:linear-gradient(180deg,#ffffff 0%,#f4f7fc 45%,#d7e1ed 100%);box-shadow:0 1px 2px rgba(15,35,65,.35),inset 0 1px 0 #fff;transition:left .18s cubic-bezier(.4,0,.2,1),background .16s,border-color .16s}
+#hidToggle:checked + .wttrack{border-color:#b07d16;background:linear-gradient(180deg,#f1d79a,#fbf0d2);box-shadow:inset 0 2px 4px rgba(120,80,10,.25),0 1px 0 rgba(255,255,255,.8)}
+#hidToggle:checked + .wttrack .wtknob{left:25px;border-color:#9a6a0c;background:linear-gradient(180deg,#f0c25a 0%,#d9a12b 50%,#b98618 100%);box-shadow:0 1px 2px rgba(80,50,0,.4),inset 0 1px 0 rgba(255,255,255,.55)}
+#hidWrap:hover .wttrack{border-color:#7b93ae}
+#hidWrap:hover #hidToggle:checked + .wttrack{border-color:var(--gold)}
+#hidToggle:focus-visible + .wttrack{outline:2px solid rgba(46,124,232,.55);outline-offset:2px}
+.wtstate{min-width:14px;font-size:12px;font-weight:800;color:var(--txt3);text-align:left}
+#hidToggle:checked ~ .wtstate{color:var(--gold2)}
+#langWrap{position:relative;display:flex;align-items:center;gap:5px;flex-shrink:0;margin-left:2px;padding-left:12px;border-left:1px solid var(--line);font-size:12px;font-weight:700;color:var(--txt2)}
+#langWrap select{background:#ffffff;border:1px solid var(--line);color:var(--txt);font-size:12px;font-weight:700;padding:4px 7px;border-radius:7px;cursor:pointer;outline:none;font-family:inherit}
+#langWrap select:hover{border-color:var(--accent);color:var(--txt)}
+.cur{display:inline-flex;align-items:center;gap:3px;vertical-align:-2px;white-space:nowrap}
+.cur .geicon{width:15px;height:12px;flex-shrink:0}
+.slicon{width:14px;height:14px;flex-shrink:0;vertical-align:-2px}
+.node.sp .cost .cur{vertical-align:-1px}
+.wtstate{min-width:22px}
+@media(max-width:980px){:root{--sidew:320px}#legend{display:none}#top .ver{display:none}#top{gap:9px}#search{width:170px}}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="logo"><span data-zh="⚔ 战争雷霆" data-en="⚔ War Thunder ">⚔ 战争雷霆</span><b data-zh="研发计算器" data-en="RP Calculator">研发计算器</b></div>
+  <span class="ver" id="verBadge"></span>
+  <div id="searchWrap">
+    <input id="search" data-zh-ph="搜索载具（中文/英文）…" data-en-ph="Search vehicles (CN / EN)…" placeholder="搜索载具（中文/英文）…" autocomplete="off">
+    <div id="searchResults"></div>
+  </div>
+  <button class="iconbtn" id="rulesBtn" data-zh-title="研发规则说明" data-en-title="Research rules" title="研发规则说明">📖</button>
+  <label id="hidWrap" data-zh-title="默认不显示隐藏 / 遗留 / 模式专载具；打开「是」后显示全部隐藏载具" data-en-title="Show hidden / legacy / event-mode vehicles when switched on" title="默认不显示隐藏 / 遗留 / 模式专载具；打开「是」后显示全部隐藏载具">
+    <span class="hlab" data-zh="隐藏载具" data-en="Hidden">隐藏载具</span>
+    <input type="checkbox" id="hidToggle">
+    <span class="wttrack"><span class="wtknob"></span></span>
+    <span class="wtstate" id="hidState">否</span>
+  </label>
+  <button class="iconbtn" id="figBtn" data-zh-title="上传背景人物图（每个国家 4 张）" data-en-title="Upload background portraits (4 per nation)" title="上传背景人物图（每个国家 4 张）">🖼</button>
+  <div id="langWrap" title="语言 / Language">
+    <span aria-hidden="true">🌐</span>
+    <select id="langSelect" aria-label="语言 / Language">
+      <option value="zh">简体中文</option>
+      <option value="en">English</option>
+    </select>
+  </div>
+</div>
+<div id="bar">
+  <div id="nations" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+  <div id="branches"></div>
+  <div id="legend"></div>
+</div>
+<div id="main">
+  <div id="leftCol">
+  <div id="treeWrap">
+    <div id="treeBg" aria-hidden="true">
+      <img id="bgFlag" alt="">
+      <div id="bgVeil"></div>
+      <div id="bgTitle"><div class="bn" id="bgName"></div><div class="bs" id="bgSub"></div></div>
+      <div id="bgFigs">
+        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""><div class="fgph"><span class="plus">+</span><span data-zh="待上传" data-en="Empty">待上传</span></div></div></div>
+        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""><div class="fgph"><span class="plus">+</span><span data-zh="待上传" data-en="Empty">待上传</span></div></div></div>
+        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""><div class="fgph"><span class="plus">+</span><span data-zh="待上传" data-en="Empty">待上传</span></div></div></div>
+        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""><div class="fgph"><span class="plus">+</span><span data-zh="待上传" data-en="Empty">待上传</span></div></div></div>
+        <img class="bgStrip" id="bgStrip" alt="">
+      </div>
+    </div>
+    <div id="treeScroll">
+    <div id="treeInner">
+      <svg id="arrows"></svg>
+      <div id="nodes"></div>
+    </div>
+    </div>
+    <div id="zoom">
+      <button id="zout">−</button><div class="zval" id="zval">100%</div><button id="zin">+</button><button id="zfit" data-zh-title="适应宽度" data-en-title="Fit to width" title="适应宽度">⤢</button>
+    </div>
+    <div id="hint" data-zh="点击载具设为研发目标 · Ctrl+滚轮缩放 · 拖动浏览" data-en="Click a vehicle to set target · Ctrl+wheel to zoom · Drag to pan">点击载具设为研发目标 · Ctrl+滚轮缩放 · 拖动浏览</div>
+  </div>
+  </div>
+  <div id="side" class="closed">
+   <button id="sideClose" data-zh-title="收起面板" data-en-title="Collapse panel" title="收起面板">✕</button>
+   <div id="sideIn">
+    <div id="empty"><div class="big">🎯</div><div data-zh-html="在左侧科技树中点击任意载具，<br>即可设为研发目标并计算所需研发点、场次与时间。<br><br>金币车、礼包车、联队车、活动车与隐藏载具均已收录。" data-en-html="Click any vehicle in the tech tree on the left<br>to set a research target and calculate required RP,<br>battles and time.<br><br>Premium, pack, squadron, event and hidden vehicles are all included.">在左侧科技树中点击任意载具，<br>即可设为研发目标并计算所需研发点、场次与时间。<br><br>金币车、礼包车、联队车、活动车与隐藏载具均已收录。</div></div>
+    <div id="detail" style="display:none">
+      <div class="sec" id="goalSec">
+        <h3 class="goal-only" data-zh="🎯 研发目标" data-en="🎯 Research Goal">🎯 研发目标</h3>
+        <div class="goalbar" id="goalBar">
+          <button class="goalbtn" id="goalBtn">🎯 设为研发目标</button>
+          <div class="goaltip" id="goalTip"></div>
+        </div>
+      </div>
+      <div class="sec" id="actionSec">
+        <div class="btnrow">
+          <button class="btn ghost" id="wikiBtn">🔗 Wiki</button>
+          <button class="btn ghost" id="shareBtn" data-zh="📋 复制链接" data-en="📋 Copy Link">📋 复制链接</button>
+          <button class="btn ghost" id="ownBtn">标记已研发</button>
+          <button class="btn ghost" id="clearBtn" data-zh="清除目标" data-en="Clear Target">清除目标</button>
+        </div>
+      </div>
+      <div class="sec" id="pathSec">
+        <h3><span data-zh="📈 研发路径" data-en="📈 Research Path">📈 研发路径</span> <button class="minibtn" id="customBtn" data-zh-title="自己点选已研发过的载具，确认后计算剩余研发点" data-en-title="Click vehicles to mark researched, then confirm to recalculate" title="自己点选已研发过的载具，确认后计算剩余研发点">自定义</button> <span class="tag" id="pathTag"></span></h3>
+        <div id="customBar">
+          <div class="cbtxt" id="customBarTxt">自定义已研发：点击左侧科技树上的载具可勾选 / 取消已研发（当前已选 <b id="customCount">0</b> 辆），选好后点「确认」进行计算。</div>
+          <div class="cbbtns">
+            <button class="cbtn ok" id="customOk" data-zh="确认" data-en="Confirm">确认</button>
+            <button class="cbtn cancel" id="customCancel" data-zh="取消" data-en="Cancel">取消</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--txt3);margin-bottom:6px" data-zh="按真实规则计算：主线前置链（I→II 预览级豁免）+ 各级解锁门槛所需的最少补充载具。按等级分组（默认折叠），点击等级行可展开 / 收起，勾选等级可整级标记已研发。" data-en="Calculated by real rules: prerequisite chain (I→II preview exemption) + minimum extra vehicles for rank gates. Grouped by rank (collapsed by default); click a rank row to expand/collapse, or tick its checkbox to mark the whole rank researched.">按真实规则计算：主线前置链（I→II 预览级豁免）+ 各级解锁门槛所需的最少补充载具。按等级分组（默认折叠），点击等级行可展开 / 收起，勾选等级可整级标记已研发。</div>
+        <div class="pathlist" id="pathList"></div>
+        <div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">
+          <div class="sumrow"><span data-zh="从头开始最少研发点（全路径）" data-en="Minimum RP from scratch (full path)">从头开始最少研发点（全路径）</span><b id="sumTotal" style="color:var(--gold2)"></b></div>
+          <div class="sumrow"><span data-zh="已研发扣除研发点" data-en="Researched RP deducted">已研发扣除研发点</span><b id="sumOwned" style="color:var(--green)"></b></div>
+          <div class="sumrow"><span data-zh="剩余研发点" data-en="Remaining RP">剩余研发点</span><b id="sumRP"></b></div>
+          <div class="sumrow"><span data-zh="购买银狮（全路径）" data-en="Silver Lions cost (full path)">购买银狮（全路径）</span><b id="sumSLAll" style="color:#3d6b8f"></b></div>
+          <div class="sumrow"><span data-zh="已研发扣除银狮" data-en="Researched SL deducted">已研发扣除银狮</span><b id="sumSLOwn" style="color:var(--green)"></b></div>
+          <div class="sumrow"><span data-zh="购买银狮（剩余计划）" data-en="Silver Lions to buy (remaining)">购买银狮（剩余计划）</span><b id="sumSL" style="color:#3d6b8f"></b></div>
+        </div>
+        <div id="planNote"></div>
+      </div>
+      <div class="sec calc" id="calcSec">
+        <h3 data-zh="🧮 研发计算器" data-en="🧮 Research Calculator">🧮 研发计算器</h3>
+        <label><span data-zh="场均研发点（基础）" data-en="Base RP per battle">场均研发点（基础）</span><input type="number" id="cBase" value="1200" min="0" step="100"></label>
+        <label><span data-zh="研发载具 RP 倍率" data-en="Vehicle RP multiplier">研发载具 RP 倍率</span><input type="number" id="cMul" value="1.0" min="0" step="0.1"></label>
+        <label><span data-zh="高级账号 (+100% RP)" data-en="Premium account (+100% RP)">高级账号 (+100% RP)</span><input type="checkbox" id="cPrem"></label>
+        <label><span data-zh="RP 加成卡 (%)" data-en="RP booster (%)">RP 加成卡 (%)</span><input type="number" id="cBoost" value="0" min="0" step="50"></label>
+        <label><span data-zh="等级效率" data-en="Rank efficiency">等级效率</span><select id="cEff">
+          <option value="auto" data-zh="自动（按等级差）" data-en="Auto (rank difference)">自动（按等级差）</option>
+          <option value="1" data-zh="100%（无惩罚）" data-en="100% (no penalty)">100%（无惩罚）</option>
+          <option value="0.9">90%</option><option value="0.4">40%</option>
+          <option value="0.3">30%</option><option value="0.2">20%</option><option value="0.1">10%</option><option value="0.05">5%</option>
+        </select></label>
+        <label><span data-zh="研发载具等级" data-en="Played vehicle rank">研发载具等级</span><input type="number" id="cPlayRank" data-zh-title="0=不计算等级差" data-en-title="0 = ignore rank difference" value="0" min="0" max="9" title="0=不计算等级差"></label>
+        <label><span data-zh="前置连线加成" data-en="Direct predecessor bonus">前置连线加成</span><input type="checkbox" id="cConn" checked></label>
+        <label><span data-zh="模式" data-en="Game mode">模式</span><select id="cMode"><option value="rb" data-zh="历史/全真 (110%)" data-en="RB / SB (110%)">历史/全真 (110%)</option><option value="ab" data-zh="街机 (130%)" data-en="Arcade (130%)">街机 (130%)</option></select></label>
+        <label><span data-zh="每日场次" data-en="Battles per day">每日场次</span><input type="number" id="cPerDay" value="10" min="1" step="1"></label>
+        <label><span data-zh="场均银狮（基础）" data-en="Base Silver Lions per battle">场均银狮（基础）</span><input type="number" id="cSLBase" value="12000" min="0" step="500"></label>
+        <label><span data-zh="银狮收益加成 (%)" data-en="SL earnings bonus (%)">银狮收益加成 (%)</span><input type="number" id="cSLBoost" data-zh-title="高级账号、金币载具等的银狮加成，可自行填入" data-en-title="SL bonus from premium account, premium vehicles, etc." value="0" min="0" step="10" title="高级账号、金币载具等的银狮加成，可自行填入"></label>
+        <div class="result" id="calcResult"></div>
+        <div class="btnrow">
+          <button class="btn ghost" id="geBtn" data-zh="💰 金鹰换算" data-en="💰 GE Conversion">💰 金鹰换算</button>
+        </div>
+        <div id="geInfo" style="display:none;font-size:12px;color:var(--txt2);margin-top:8px;line-height:1.6"></div>
+      </div>
+      <div class="sec" id="vehicleSec">
+        <h3 class="goal-only" data-zh="📋 载具属性" data-en="📋 Vehicle Details">📋 载具属性</h3>
+        <div class="vhead">
+          <img class="dtypeicon" id="dTypeIcon" alt="">
+          <div style="flex:1">
+            <div class="vn" id="dName"></div>
+            <div class="ve" id="dEn"></div>
+            <span class="kchip" id="dKind"></span>
+          </div>
+        </div>
+        <div class="stats" id="dStats"></div>
+      </div>
+    </div>
+    <div class="sec" id="rulesSec" style="display:none">
+      <h3 data-zh="📖 研发逻辑说明" data-en="📖 Research Rules">📖 研发逻辑说明</h3>
+      <div class="rules" id="rulesBody"></div>
+    </div>
+    <div class="sec">
+      <h3 data-zh="ℹ 数据说明" data-en="ℹ Data Notes">ℹ 数据说明</h3>
+      <div class="rules" id="aboutBody"></div>
+    </div>
+   </div>
+  </div>
+  <button id="sideOpen" data-zh="研发面板" data-en="RP Panel" data-zh-title="展开详情面板" data-en-title="Open detail panel" title="展开详情面板">研发面板</button>
+</div>
+<div id="figModal" hidden>
+  <div id="figBox">
+    <div class="fhd"><span id="figTitle">背景人物图</span><button id="figClose" aria-label="close">×</button></div>
+    <div class="fbd">
+      <div id="figSlots"></div>
+      <div class="figtip" id="figTip"></div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+const DATA = __DATA__;
+const ART = __ART__;
+// ---- UI language (default: auto-detect system language, zh -> Chinese, otherwise English; user choice persisted) ----
+const LANG_KEY='wt_rp_ui_lang';
+function detectUILang(){
+  try{const saved=localStorage.getItem(LANG_KEY);if(saved==='zh'||saved==='en')return saved;}catch(e){}
+  const nl=((navigator.languages&&navigator.languages[0])||navigator.language||'zh').toLowerCase();
+  return nl.startsWith('zh')?'zh':'en';
+}
+let LANG=detectUILang();
+function tr(zh,en){return LANG==='zh'?zh:en;}
+const NAT_EN={usa:'USA',germany:'Germany',ussr:'USSR',britain:'Britain',japan:'Japan',china:'China',italy:'Italy',france:'France',sweden:'Sweden',israel:'Israel'};
+const BR_SHORT_EN={army:'Ground',aviation:'Air',ships:'Naval',boats:'Boats',helicopters:'Heli'};
+const BR_FULL_EN={army:'Ground Forces',aviation:'Aviation',ships:'Bluewater Fleet',boats:'Coastal Fleet',helicopters:'Helicopters'};
+const FIG_NAMES_EN={usa:['Roosevelt','MacArthur','Eisenhower','Schwarzkopf'],germany:['Rommel','Adenauer','Schmidt','Merkel'],ussr:['Stalin','Zhukov','Molotov','Gorbachev'],britain:['Churchill','George VI','Thatcher','Blair'],japan:['Hirohito','Yamamoto','Yoshida','Abe'],china:['Mao Zedong','Zhu De','Deng Xiaoping','Man Guangzhi'],italy:['Vittorio Emanuele III','De Gasperi','Parri','Berlusconi'],france:['de Gaulle','Gamelin','Mitterrand','Macron'],sweden:['Hansson','Palme','Bildt','Kristersson'],israel:['Weizmann','Dayan','Rabin','Netanyahu']};
+function natName(n){return LANG==='zh'?DATA.nations[n].zh:(NAT_EN[n]||n);}
+function brShort(b){return LANG==='zh'?({army:'陆战',aviation:'航空',ships:'舰艇',boats:'快艇',helicopters:'直升机'}[b]||b):(BR_SHORT_EN[b]||b);}
+function brFull(b){return LANG==='zh'?({army:'陆战',aviation:'航空',ships:'舰艇',boats:'快艇',helicopters:'直升机'}[b]||b):(BR_FULL_EN[b]||b);}
+function applyStaticI18n(){
+  document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
+  document.title=tr('战争雷霆研发计算器 · 全科技树','War Thunder RP Calculator · Full Tech Tree');
+  document.querySelectorAll('[data-zh]').forEach(m=>{m.textContent=tr(m.getAttribute('data-zh'),m.getAttribute('data-en'));});
+  document.querySelectorAll('[data-zh-html]').forEach(m=>{m.innerHTML=tr(m.getAttribute('data-zh-html'),m.getAttribute('data-en-html'));});
+  document.querySelectorAll('[data-zh-ph]').forEach(m=>{m.placeholder=tr(m.getAttribute('data-zh-ph'),m.getAttribute('data-en-ph'));});
+  document.querySelectorAll('[data-zh-title]').forEach(m=>{m.title=tr(m.getAttribute('data-zh-title'),m.getAttribute('data-en-title'));});
+}
+function setLang(l,save){
+  if(l!=='zh'&&l!=='en')l='zh';
+  LANG=l;
+  if(save!==false){try{localStorage.setItem(LANG_KEY,l);}catch(e){}}
+  if(el('langSelect'))el('langSelect').value=l;
+  applyStaticI18n();
+  renderRulesAbout();
+  buildNations();
+  curBranch()._L=null;
+  render();
+  buildLegend();
+  syncHiddenSwitch();
+  syncCustomUI();
+  if(el('figModal')&&!el('figModal').hidden)buildFigSlots();
+  if(state.target&&VMAP[state.target]){renderDetail();renderPath();calc();}
+  const sv=el('search');if(sv&&sv.value.trim())sv.dispatchEvent(new Event('input'));
+}
+/* ---- background portraits: user-supplied images, kept in IndexedDB ----
+   The four slots stay empty until the user uploads their own pictures.
+   IndexedDB (not localStorage) because four portraits per nation easily
+   exceed the 5 MB string quota. */
+const FIGCACHE={};
+const FIGDB='wt_rp_figures', FIGST='imgs';
+function figDBOpen(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open(FIGDB,1);
+    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(FIGST))r.result.createObjectStore(FIGST);};
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  });
+}
+function figLoadAll(){
+  return figDBOpen().then(db=>new Promise(res=>{
+    const out={},st=db.transaction(FIGST,'readonly').objectStore(FIGST),rq=st.openCursor();
+    rq.onsuccess=e=>{const c=e.target.result;if(c){out[c.key]=c.value;c.continue();}else res(out);};
+    rq.onerror=()=>res(out);
+  })).catch(()=>({}));
+}
+function figSave(key,dataURL){
+  return figDBOpen().then(db=>new Promise((res,rej)=>{
+    const tx=db.transaction(FIGST,'readwrite');
+    tx.objectStore(FIGST).put(dataURL,key);
+    tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);
+  }));
+}
+function figRemove(key){
+  return figDBOpen().then(db=>new Promise((res,rej)=>{
+    const tx=db.transaction(FIGST,'readwrite');
+    tx.objectStore(FIGST).delete(key);
+    tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);
+  }));
+}
+// downscale so a huge photo does not bloat the database; alpha is preserved
+function figReadFile(file){
+  return new Promise((res,rej)=>{
+    if(!file||!/^image\//.test(file.type)){rej(new Error('not an image'));return;}
+    const fr=new FileReader();
+    fr.onload=()=>{
+      const im=new Image();
+      im.onload=()=>{
+        const MAX=1000,w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height;
+        const s=Math.min(1,MAX/Math.max(w0,h0)),w=Math.max(1,Math.round(w0*s)),h=Math.max(1,Math.round(h0*s));
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(im,0,0,w,h);
+        res(cv.toDataURL('image/png'));
+      };
+      im.onerror=()=>rej(new Error('decode failed'));
+      im.src=fr.result;
+    };
+    fr.onerror=()=>rej(fr.error);
+    fr.readAsDataURL(file);
+  });
+}
+function figNames(){return (LANG==='zh'?FIG_NAMES[state.nation]:FIG_NAMES_EN[state.nation])||[];}
+function buildFigSlots(){
+  const wrap=el('figSlots');if(!wrap)return;
+  const names=figNames();
+  el('figTitle').textContent=tr('背景人物图 · ','Background portraits · ')+natName(state.nation);
+  el('figTip').innerHTML=tr(
+    '每个国家已内置一套 4 人合绘背景（上方姓名按顺序与人物对应）。点「上传」可为任意位置换成自己的图，或把图片直接拖进框里。<br>上传的图片只保存在本机浏览器中，不会上传到网络；只要有一个位置上传了图片，该国背景就改为按槽位单独显示。',
+    'Each nation ships with a built-in four-figure painting (the names above follow the figure order). Click “Upload” or drop an image to replace any slot.<br>Uploaded images stay in this browser only; as soon as one slot has an image the nation switches to per-slot display.');
+  wrap.innerHTML='';
+  for(let i=0;i<4;i++){
+    const key=state.nation+'_'+i,src=FIGCACHE[key]||'';
+    const d=document.createElement('div');
+    d.className='fslot'+(src?' hasimg':'');
+    d.innerHTML='<div class="fnm"></div><div class="fprev"></div><div class="fbtns">'+
+      '<button class="up"></button><button class="del"></button></div>';
+    d.querySelector('.fnm').textContent=(i+1)+'. '+(names[i]||'');
+    const pv=d.querySelector('.fprev');
+    if(src){const im=document.createElement('img');im.src=src;im.alt='';pv.appendChild(im);}
+    else pv.textContent=tr('空位','Empty');
+    const up=d.querySelector('.up'),del=d.querySelector('.del');
+    up.textContent=tr('上传','Upload');
+    del.textContent=tr('清除','Clear');
+    del.style.display=src?'':'none';
+    const inp=document.createElement('input');
+    inp.type='file';inp.accept='image/*';inp.style.display='none';
+    d.appendChild(inp);
+    const apply=file=>{
+      figReadFile(file).then(url=>figSave(key,url).then(()=>{
+        FIGCACHE[key]=url;buildFigSlots();updateBanner();
+        toast(tr('已保存','Saved'));
+      })).catch(()=>toast(tr('图片读取失败','Could not read image')));
+    };
+    up.onclick=()=>inp.click();
+    inp.onchange=()=>{if(inp.files&&inp.files[0])apply(inp.files[0]);inp.value='';};
+    del.onclick=()=>{figRemove(key).then(()=>{delete FIGCACHE[key];buildFigSlots();updateBanner();});};
+    d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('dragover');});
+    d.addEventListener('dragleave',()=>d.classList.remove('dragover'));
+    d.addEventListener('drop',e=>{
+      e.preventDefault();d.classList.remove('dragover');
+      const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+      if(f)apply(f);
+    });
+    wrap.appendChild(d);
+  }
+}
+function openFigModal(){buildFigSlots();el('figModal').hidden=false;}
+function closeFigModal(){el('figModal').hidden=true;}
+const FIG_NAMES={usa:['罗斯福','麦克阿瑟','艾森豪威尔','施瓦茨科普夫'],germany:['隆美尔','阿登纳','施密特','默克尔'],ussr:['斯大林','朱可夫','莫洛托夫','戈尔巴乔夫'],britain:['丘吉尔','乔治六世','撒切尔','布莱尔'],japan:['昭和天皇','山本五十六','吉田茂','安倍晋三'],china:['毛泽东','朱德','邓小平','满广志'],italy:['维托里奥·埃马努埃莱三世','德·加斯佩里','帕里','贝卢斯科尼'],france:['戴高乐','甘末林','密特朗','马克龙'],sweden:['汉森','帕尔梅','比尔特','克里斯特松'],israel:['魏茨曼','达扬','拉宾','内塔尼亚胡']};
+function layoutStrip(){
+  const g=el('bgFigs'),st=el('bgStrip');if(!g||!st)return;
+  if(!g.classList.contains('stripMode')||!st.naturalWidth){g.style.removeProperty('--sw');return;}
+  const host=g.parentElement;
+  const availH=Math.max(140,Math.round(host.clientHeight*0.68)-48);
+  const availW=Math.max(240,host.clientWidth-24);
+  const ratio=st.naturalWidth/st.naturalHeight;
+  g.style.setProperty('--sw',Math.min(availW,Math.round(availH*ratio))+'px');
+}
+function updateBanner(){
+  const a=ART[state.nation];if(!a)return;
+  if(el('bgFlag').getAttribute('src')!==a.flag)el('bgFlag').src=a.flag;
+  const names=(LANG==='zh'?FIG_NAMES[state.nation]:FIG_NAMES_EN[state.nation])||[];
+  const anyUp=[0,1,2,3].some(i=>!!FIGCACHE[state.nation+'_'+i]);
+  const useStrip=!!a.strip&&!anyUp;
+  const g=el('bgFigs'),st=el('bgStrip');
+  if(g&&st){
+    g.classList.toggle('stripMode',useStrip);
+    if(useStrip){
+      if(st.getAttribute('src')!==a.strip)st.setAttribute('src',a.strip);
+      st.onload=layoutStrip;
+      if(st.complete&&st.naturalWidth)layoutStrip();
+    }else{st.removeAttribute('src');g.style.removeProperty('--sw');}
+  }
+  document.querySelectorAll('#bgFigs .bgfig').forEach((c,i)=>{
+    const im=c.querySelector('img'),nm=c.querySelector('.fgn');
+    const src=FIGCACHE[state.nation+'_'+i]||'';
+    if(src){if(im.getAttribute('src')!==src)im.src=src;c.classList.add('hasimg');}
+    else{im.removeAttribute('src');c.classList.remove('hasimg');}
+    nm.textContent=names[i]||'';
+  });
+  el('bgName').textContent=(FLAGS[state.nation]||'')+' '+natName(state.nation);
+  el('bgSub').textContent=names.join(' · ');
+}
+const CELLW=172, CELLH=98, NW=160, NH=88;
+const IMG_BASE='assets/tt/';                                   // local mirror (instant, no network latency)
+const IMG_REMOTE='https://wtvehiclesapi.duckdns.org/assets/techtrees/';
+const PH_EMOJI={army:'🛡️',aviation:'✈️',ships:'🚢',boats:'🚤',helicopters:'🚁'};
+function imgUrl(id){return IMG_BASE+id.toLowerCase()+'.png';}
+function imgFail(el){
+  const b=el.dataset.b||'army';
+  if(!el.dataset.fb&&el.dataset.id){el.dataset.fb='1';el.src=IMG_REMOTE+el.dataset.id+'.png';return;}
+  el.outerHTML='<div class="ph">'+(PH_EMOJI[b]||'🛡️')+'</div>';
+}
+// only load thumbnails close to the viewport (keeps branch switching smooth)
+let IMG_OBS=null;
+function setupImgObserver(){
+  const imgs=document.querySelectorAll('#nodes img.vimg[data-src]');
+  if(!('IntersectionObserver' in window)){imgs.forEach(im=>{im.src=im.dataset.src;delete im.dataset.src;});return;}
+  if(IMG_OBS)IMG_OBS.disconnect();
+  IMG_OBS=new IntersectionObserver(es=>{
+    for(const e of es){
+      if(e.isIntersecting){const im=e.target;IMG_OBS.unobserve(im);
+        if(im.dataset.src){im.src=im.dataset.src;delete im.dataset.src;}}
+    }
+  },{root:el('treeScroll'),rootMargin:'260px 320px'});
+  imgs.forEach(im=>IMG_OBS.observe(im));
+}
+const ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
+const TYPE_INFO={
+  light_tank:{ic:'lt',n:'轻型坦克'},
+  medium_tank:{ic:'mt',n:'中型坦克'},
+  heavy_tank:{ic:'ht',n:'重型坦克'},
+  tank_destroyer:{ic:'td',n:'坦克歼击车'},
+  spaa:{ic:'aa',n:'自行防空炮'},
+  fighter:{ic:'f',n:'战斗机'},
+  assault:{ic:'a',n:'攻击机'},
+  bomber:{ic:'b',n:'轰炸机'},
+  attack_helicopter:{ic:'ah',n:'攻击直升机'},
+  utility_helicopter:{ic:'uh',n:'通用直升机'},
+  destroyer:{ic:'dd',n:'驱逐舰'},
+  light_cruiser:{ic:'cl',n:'轻型巡洋舰'},
+  heavy_cruiser:{ic:'ca',n:'重型巡洋舰'},
+  battlecruiser:{ic:'bc',n:'战列巡洋舰'},
+  battleship:{ic:'bb',n:'战列舰'},
+  submarine:{ic:'ss',n:'潜艇'},
+  frigate:{ic:'ff',n:'护卫舰'},
+  boat:{ic:'pt',n:'鱼雷艇 / 巡逻艇'},
+  heavy_boat:{ic:'sc',n:'猎潜艇 / 炮艇'},
+  barge:{ic:'yb',n:'登陆艇 / 渡船'}
+};
+const TYPE_ICON={'lt':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAEdSURBVDhP7VK7TsNAENzZMwmh5AeoaBCicWXRQUWEIMlPQImEUGjoAwXp+AjK8Gj5ASrgXwBj3zKbOEghXdJBRjrZO7uzd7dzssA/ALIsaxw028dRSq04BWDV/w+M8O84xzBQkBgQGBaMv+4fBzfYaXbWLs9OBoA0WFm6RiKXyu+mhijR1KIHiFBTqbFWIfJBPr/o9duJajDKl9KtzfWhbEY8v7y9Alqo5rnvPHXFGRA/QzDOy+o8us9hPvCe9bL0M6LGcO6GtCoxiwl29w43et3TW3KrXIXnuNvY8Um4XeaWjRwn4daZkacx7+dX1y2k6f5Kp7V9xA7LrBg6yKcwMVPqQY6aETzm61Kyga2Yi4Fp3D089auSBf4wRL4BCfhmnbVUT6MAAAAASUVORK5CYII=','mt':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAHPSURBVDhP7VK/SxxBFJ6ZW9bsrQrJEZXUYikiWIgR0phAbGy0jEUgRWz0D7BMev0LbMTihIidh4QropAUouFAFDU5iN7duron697d/pgZv7ldgwbSaGPhB2/f2zff+x7vzZBHPDzQ3t7X5vhA93S6RWunUkaSUUoloRKOSIkUvCIiUh84lWqeIc2IpDphknp+UF7+cTRHx0be9n0cfrn4zDQ6QAhVMQEr9koMQn+BVk2o82YjCMIgf16rF+e/bX6gUxPvJmffvFrobGuNuXdExb2sf1r7+h4DCpbk7otQYCXXYjzx94GP7QhN4hbwc2NPhFjuZW3XOv2J0IClYBEYAVaIxjRCgejpeD7Y1daqK34CzhgTGolHvjX2bsXa+Zz/PqZFvsFSTJdCcngZspR80iBVEQo+MzqUh2B/UtKEEAKa8bO4JdgIOc/lvlhmxvxTOi8de9w7sV27fHDgl1byK9XVjVXXD6MgoV9Dp4xR7deFs7N1fFLIGOkMkgLG9m17WzGy2azabU3F/2Lv1N5+mjZeIBTYV8Ope5Wi4xQ0y6kfbhz9XjL1FhMvl1MiePHM2YrL/o9CqbzuhYGl3j4uN/KCoHrou8Xk+BEPB4RcAW9/0e9p59zlAAAAAElFTkSuQmCC','ht':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAIxSURBVDhP5ZJNaxNBGMfnLbsbN9FqY2ylBalCK0qw9Fy6VCy0h4KC4MUexKsfwQ/hF6iH3j0UbC+C8VAhCgo2iYihEVn7mqZNNsm+zO6Ms5uhuqS+oMf+4L/z7P952ZllwMkDyrWHXG5Gn83ihYuaOooBUjjghAMGTMcrv7Lqi4VCoSlLYxw7cH5yOjeVTt2+oesz5wgeQQgqwkZiKNingfm+1V55edhcev46X+x2/ADLNcbNK6PTDwYyj6/q2tiwpqQuKImkkDbQVXZIVXJl21t7W62UZcsRSK4x0gmSGtHUbBL1pkNP5NKnEeyTVgwSPgzDIJZlKY1GNgD9dVX8KyfK/gaGgHvJMLR+ywr202lMzCSvVFZdODFhZObOpxZ0gBUOGecA8mtJdXw+c/ae7D2W5drBs1LH/RDG4hxBiwWN5W26CO9O3pp6cnkoP6gkosJ/Zcuj4NHnL9cR4/CPx/tbxE59BKBvizjoWv8Hw4Sh8CHi2PVpUeZXHdcUqknVpfaid9vdaQVhWxziB4wQxnout0m96spBcwkArnYdftTNOYIIcjrbd+bhmK4NSzuCikS4vejq/MwO9bZe1A6fUkIQwh7GLqKhjxHiHQb8MB5PnZobA/GBUFSTjs+aX11v12YsK32wYdPt1UJ+U4S955LcH7zzbcNRog8JEnvU92ybWmjXRbVPHWet2LYjlVr2m03qlUTRL4eFmI6/LuqFOsX1tv1RzHjXVH1Xpk8OAHwHC3ACjVbzHRUAAAAASUVORK5CYII=','td':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAANwSURBVDhPrVRrSFNhGH6/c3NuzpnbnGububbcMueqhbXZxbAULYiSyiD/dCEoouwC/etfEFTY5Ud0owsJYSFRENSf6Kbdi7Zi2s1aJtp05nTTnUvvmSOIbkI9nPe85/A9z/O93/ud78D/BknlsYJavWXN0glOc02OSTsd39NAkpihaKz31cO3J842HD9MjfL+Do/Hw67avHaRc5ptQ77DVJ1jynZg5HMK1jT4NRbpC0cCMm+shlRhqbum2GvfOWWmfWG+c7xGa8wCVWY6DMcToe5Q77XOvlirTBzLkql1uzbWF5bY19ummB3pGQogFIGhgRi0Pet47G8NHmprCTS1tLTEZPIfDSuXLTOaC3LXuLyTNpgnGixZukxsmQRfPvfBh7bPrf4HwYPx0EATQkhJfm/oWbBAM8M7eZu71LEpr2C8VqHkQOAFiEaGsLL39160Bhsaj5xuStG/45eGJeXl2tIKz16nx7rCbDOoOQUHoihCfzgKuMTml4/eH7147Mz1FP0H/GS4qLbWZ3eZ6oq8BXUGi1alVCuATwjQ1dEjvA58vBi8//ZI06lzd1L0n/Dd0Ov1pmvyjEXFsxzb3bOdK7W5WcAwNIyMJCDSMzAcePjm5PPb7Q1XGxvbU5JfQjYkhWVlKptFX1JS7t5tLTTP1RnHAcOi2TAP4a6+yOObgX0d/jfHm881d4/Kfg/Kbq/ipromLpk+r2iHrcgyJ9ugAZqhID40DB3BT/6nt14deP3s3aUXX+L9Kc0fwej1oso51brC5SuoUmUqk2bybmJ1Um9Xv7/zQ/iJSFGsPYPNt9bUiKIkCTSdkPgETTE0zfKQ4FiJYWSzzvbud2T+4sXu2q3VzdbJFitFEyCEJL81URCxyhGIDcajAs8LkkQk1AggYRCMJCQ8aQRD4qL98dD5/ZfrKE7JZXMsp5Qrk81kyJnGDZGPFvYzw2DRa3LzdFkY2twJuhzMxtHQGzDrMWvYNMagylCMk88yjZEs+V+ApTACAzSFy8N1/rsh9oOhRZoh3ooKZ+Xy0pM6i9aJs8RxgCd4LrA9Ik6Fl8yV+ycJeBPxScCO4N7gn4oAi6McZnVPKBy8ceFOPSn2+XI8Ptdadbbagro4GvAoRgFKCcqSoES84SSivCE4Lr+LuDqiwD+PkoigQjp798rTPaP8/waAb4OMTDhukh7uAAAAAElFTkSuQmCC','aa':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAMRSURBVDhPzVRLT1NBFJ6Z+2hv6YNXqdiCUFoelUfDFSqEGFJXqAmyICYm/g5/hb/CJWsTTQgbF7r2gbpwY2DDCmm5vffO7YznTIcLiksXfsnJmTnnzJlvvpl7yX8Pqr1Cs/n0VjbVP5NN5Ua9sHNy2j7+vL+/90OnFZrNJ1ODudGlpJkabnd+fj/zTr4eHOwd6zQxtCeu61oTxfrDmWJ9Z7rkPsqlBiZCHnkfDt9+1CUKG3e2t2tj7rNKcXErYTsjPPLPPn15/02nCdOeZDKZRCE3Nl8tLq3XyxvubGl5ozBYmtfpGIWB8aXZknu3PrkxW72xsD6UK96ubG3ZOn3ZsNVKC0kIBwtgGhBKORWs28teA5RpiMseiCsM2wJcAKKG4LuwJBJU/qWhxDW/aZ8/Tcd94kEQ5ClUcRhGYMjgkoXG5uamKQlF3XvaU8kolSZjganmgLhhGHagn+RQhA2RrSCSoo9xdOQY0ADZKYaUUCYlpb7vXWcIR2YS8tAEixUDWPwby6gEm0q1WYw/a+KGUdRnUSmwEdK30OPueEzMI4ZaLdgUdVU6oiZwZCodJ3GdYRj6ij4MsSk2hKwQrVYLY6xWq9mcD1EQ4epFdYEu6h6Dkd1dY21tzaEp24ET27DrxZsyYTcrDJ10pdFIh5lM0rdCB2RjWhYFkNQ4p8LEDXFuNIbLleXq1uNyvrZaKcw3R3KlWl8ymxCyi5obTiqbqeRrK1PDcyvlQtWdLtbvj/QXx5N2H/CPiGlYTi7VXxq/ueDSbPKYvnj+6mVj7sEOsEGtErhLDAFPiKkjXQiPEqEcvWfTA75bzNvvDl+/AVEZKoyLfG0Xt3gR64C1wM60R8M45j09b6sYlQbrBF7AowD+A4HPo9BTBo9SeRHg/FxbW3uI+Tqm8r3ayPd83mmzgHsWBBiYiHjQhaIuNOLKQwwKCYwpmME5eB7AnGOMcR6asCYBYwdith92JF1cvTcpBXy1UtCuaTIbvBTw2tBLiwpLfRnEUjXw6QiDMUpMuGczItJicHGYBxEjyJ7j+B+CkF+kLYKDKxq1wwAAAABJRU5ErkJggg==','f':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAANDSURBVDhPvZNbb9NIFIBn7HFsx3bixkkTGpouoWzFRQUhKKwEbCnZFStAIAErHvZlpf0T/AkeEC8gJB54QcADiMtuy3UFEhcRUSiUtqnrNEoxaegtl6ap1xlmLFMoKVqQEJ9kja055/Px8RnwrYHuuiSdnZ0ornn3t4X5TogZOJgv/9tr5K8lk8lZN6QO1l3rSCQS/qDEr+9okQ6ujUi7wj5PKwchW60xuXBzvDAyMlJ1QxexpJBWtozIdq5S/tix0n+oI6bE4pqgSTxqYRiGHy9VX69u3/i6v78fuykL1AmJLLgmIu/eFleObF+p7lvm84RFDwMghIBHjDcke1YILKNOzpSAHIqa6XR6zk11WCTs6uoKt2riFlLVkU0x+ee2Rm+Uyhgio0KBY0DAy4k8go3kUotztUlJi0xlMpmFni4I29t/lX5qFQ780tbw55ZmpWt5A9/IsUTk7lPoPfEChUeyJnnissDGLAyrQqCpj1RaozGOcG8iEdscF3fvaFUPb4hKW8kPUGk1nwORF5HPRzLPRsnaYNcwo4aayynDmHCEe7au/u33jaGj7U3ezVGVV2jC/0FjVBGxAS/6gfS5403RGnrYN9TrlLGpxXdwVUhc5xcR70R/BSQHkNwIGa+/6LMjtDG0520MbKcLXwfNcXIx/NDDcFMzVnhOIz3R/AISaOO/BEym0CzMg2dj5b5bqeljT16mXjjCUChaHJ+1TIiBl/xZVeQYhWPp7Dl5dVBRed4GI2/nZh6Plu7cHJo6bszYN3RdrzjC4XS6gAXfqI05i2GAqHpREx3ipaTvZaSyyqPR4u37euHMyQvXL1IZ3XeEFNM0Lc4ffDNZBSYmDUEIyo0KF6RCOtSUGrGREQEvzHLmgVH6+87w9IkSkm9+fAQXhJRsNluBnvh4ja0WbUwOLYIhxMAAT2aSeMBE2QKpt3PZh0bpyqPRwrmzl7vvfnqeFwkpuZxu9b7SDU8gkpmtYisgoR+DEuejlQ3mK2M9A5On7+mlU+evdSfdlEXUCd8zOGxM+IOxqWrNFvPl/zypfMVMZotXnxqzZy/19Ay5YXV8VkjAA7qe08ItuGTZ02Mz1nM9V+m+8E/PU3f/ewDAOw2SQeyU/WwoAAAAAElFTkSuQmCC','a':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAH6SURBVDhPYxgFgw8wQmmswCM4WE/XRi1Wz1I98D/Dv/+Xj9xecfnk1SU7Vm+6CVWCAbAa6Bjsq62hq+inrCPnLaUoZsovxMvGwPCf4ePbL7+e3X917N7lx5tuXHq4ad+GDXehWuAAbqCDgwMHIy+vsoKGpLWCloybnKqUg4ikoDAnNzsDIyNU2X8Ghm9ffjC8ef7+w8Obz/Y9vPFs/4O7Tw5/e/b6/smTJz+BlDCDCEcPD3VRZSlbTVPVCBN77Sx1IyVTIVE+LjZ2VoRhIABksrKzMPAJ8XBIyItoikjwG7KysrL8Z+H4KyYq+fvBnTsfwAa6R3sXWHsa1hjaqDsISwjwsLAwoxqEBkByIDX8Iny80qqSaiISAup//v77dubgqbNMYAUM/xmBBNhwUgHQgH8gGmgJMECgXubiFX386snbU+9ff34H9IEcJy8HDzMzE05X/v//n+HXz98MT+++eH1qz+WF5w7dWHD/6sPDj+7e/YKiwzXYR1VWScpNXkvGExop3Ngi5fXzd38e3nq+98H1J9uAEbPrwJYtNyAKkGIZGYCSjbqOYqSKtpyPlJKYHr8wD1gdMNkwPLv38sLty4/W37n8eMXeDRtugTUgAex+ggLX0AADfXOtdD0b1fD///7/u3Ts5rLLR2/N2rV+/RWoklEw+AEDAwBzgLWeOkBEqAAAAABJRU5ErkJggg==','b':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAKOSURBVDhPvZPLaxNBHMdndvNO19S8EK2WHi148KB40CDqSfBYBC8e9A/w6MFbwXNPPViklzaID0SQGjBQC2kpeRiV9BHz3GybpEma1GxS89odf7PZVkurlKb4WYadmd/v993fDt9Bxw2+7LozNHzh1phebxpAiJEIIg2MUAdiMkaEdNMQIgjD9h/QDUwM8NLBSm40aonYl5lH+Mbt+65LV+66jSbLmW4mRZZBHAaiQwEmu4KMMpfhxcBQYqS5/UMIzL8YwfcePH1y9frDUe6EQ0k+KmK1iHyfnj9m4FMtda9nQKvb8nFBzwkOCmvVdc9gQjTwy8SgrnsGfAAdSm1JliV16+hQDUmSOsxWOf+5Xi+D48Byv213eKCG1lKNcmVthSlWkoF8dtVf2RQQmLMrfEhoLq2htVRDrAhRNpdJ1Gx2ZwEz7Cm9kRsymfshFdNr0K36C1SMEBmVywLik8HQ99W5sUp+PcTSoBYPpjpMKY+IbAaxc3qdScuyWhA92FX0vJoNEeVz0Q6fCn1MxRbGxVLS6/d7y4pgsbgsxVcCMSt0Ct/VGw2W8zqdkdVodN37ttMt7QqeJvwmdCYnE4uv+Xhw4sO78beZTHybpiiCOySiobTN6hRanZ8EM8xZjnP20S5hrsRpZ512EwmZ8EYituBOJ0PPvO8nZpWgyh5BSjIWzjocpwsykRjEsoMsq+G0WoMiVhULKLceLfKpoDvDf5uanZlcVMt22SdIoaIW68llsVYqmE39F/s4OwcWA7GlfCTiGc0KX6fmPNMRNX0PBwpS+ESkarU7Cu1WU1MXN22FjVg2w4enc2tLL33eN2k1bR//9gZw7ebIsMU24AKLtLfErG/e8yqqhv4HCP0C6GRCGvK+2AcAAAAASUVORK5CYII=','ah':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAIeSURBVDhPYxgFgw8wQmlsgCk40knHzpo/zc6GL/Pf//9/Dxz8NPXI8Y8L1v8TucKwevVfqDoUgGFgaGgo80+GNyoGBjwhhrrcfirK7KYiwqyMDP8ZGN68/fPzzp0f585f/rL5/IWvm549+HT/7Nmz36BawQBuoJaDA4+SMIOMuiq3k642p6umBqedjBSbEA8PMwMjVNV/oKFfvvxlePL018srN74fv3b1x4Gbt74euPf+/91rBw58AalhBhEuXna62soc5pZmvBHuLgIZZiY8JhLibJzs7Exww0AAxAaJCQuz8igrsmtISrIYsbGx8HIwMjAJiMj9vH/n/nuwgbGxeqWBvoKNjvb8tlKSbDwsLIwoBqEDkBwrUI2YKCu3pjqHsbQUq8ff3/9/HTxwax8TRAXDXyCGsMkDjIxM/8H6wS7k5JV+/PDBr6MvX/96C/SSHC8vMw8zM25XgsLyx89/DLduf3+xbefHBfv2feq/evPbzrs3H7wDG3jn5oO37KyiD5+9ZLj3+s2fRx8//f0DNEyEg52Ji40NEY4ggz4DI+Xu/Z+Pjp/4smv/oU/zz5z/vPrMG9bTp7fueQ1Sg+EGFRVPdg3dHxrGxjz+BrpcwGTDYQhMNmDvAC37DEw2py9c+bLjzNnvG7dt2HsbKAy0BgFwBr2DgwOLkBiLiY01T6y9LV8S0HW/9h/6POvYoa8L16/fdQWqbBQMfsDAAADWpcxJ+E2Q9gAAAABJRU5ErkJggg==','uh':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAJ+SURBVDhPvVRLTxNRFD4z02kttKYUWkmENC58JBoTfgCR6EpjiL/AuDXuXLrzH5g0umBDXLAwgbjBBkiUJuK7gCiUBmk7fRmmDyh0ptPH3Hs9lw5GFKIpxG8yyb3nnnPmnG++c+G4IQwMDvouXfcE7Z22s8AYBUGgaOcvPxYAmMBw0drjgjEBzdwmoVFGk4MBdTZ0lo1Nle8KQzeHLgzc9s84Pbb+Vkh7MMqm8WmsNCzcun/jzpV7p0ZdPv6x9qEVmvD6ifpQxCZMy3Z0MEZEpAzpOB4gu0QEBpK1PzqYKGDLYGvtjgHYrcgoPsQyHAE8BzWZJpZVc13fMpFPpLIdNnkYxvIcO6q5Ilay9fhGzJgvZxtQ1wkeWo7/AO7LY3isGjMi5ZKxKnW5XA1KnUX83QGHWzrd4ZH4IPwyG4eAfxgFsoXJ0hF9If5GfzQ3PvtOKhQKxO/zF/UdkgEq+DHbGbtTBEnGCRMPzsoIg3qFQn6tBpkFfS71QQtuKuZULpms7komE8/o8cXEqtfXV6CUuTtOSudtJ0Sw2cVWoXt5d/kCqGkEtrEy5aM2nVqoPJ7RPBO5yUmdu+zTYOJzIt7j7c80DCKjos65fbLMhbVXKcXKSJ1B7ku1mXxfGU/PV4M0a84oodBPnfwuapZYTqS7uwN5SqgD274oSoIkY7VcFlq+CflvBk1FKmPfl6ojs89ehhVFsW6mFg6cEmUlkenq7I3qJVrEW2ios0cWiMlgI2rQ6PT2A/WrNhJ+Hl603Pfh0LFLraU2e7wBtVlnkl4y+wrrNS23VH2qRmujc6HwuuX2B/4mDhgcvnrZ3Wu/hktSztVevX0RXm6d/BcA/AAv8z1hNFX0fgAAAABJRU5ErkJggg==','dd':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAJDSURBVDhP7ZNNaBNBFMfnKx+mGzfZNFipvSQkpGppTS6CCcS01KJRDyUFQRRPooIi8SQIoiB69yAIXhS96EkvSi9Sj0bwEKnY6MFLWtLEJmST7seMb5ZQEUVjvfYHu2/ezn/fzLx5D23x3+Ce3SCbzbKZRPDm7Hi4GAl5XYT8Ivkti1W9fuLpp6hUy0fIjxBsaDquXT6yVyuuts1KtWl8aBu8ARKCsMBCIIwxaGEIBlxkwd9mclg57HMT7eSDdyE2MZFVKW0ZOwfVRCYaOJ+Lqach0NL8x8btyorxso3Qusc0XYhSajKTuG03tjnHjDEiOLdNZpgDLhLct0s55vf7Keu6dRoLhPbn4v6LyRH/0VZX1J6X67fuPnnxCDbN5c7/Rj5egFMgX6fTcRMPpd5Do+qNTEQ9LrjQn71fvQLBHoKgr2A9qHxZlh8TH2LDmah6gEHy33xp3luxvY9hzsnpZiBCsB/XyBEpl8vOav8C3NXGBkgXdZYXKmtvLS5QOrr97MGxyClZOr35viAC2dIy1hKE60R/tdi4DkHnKcEDs+ODd8aGlDPpdDroqP9EoeCchsN9S2sBTN9md5e+Wq9t9K1pcF7PxbS5/B7tqs9DWFidXrAt3JViB2xQ26LEGRNCSbMm7MlJM+hlcvF1KBsDp1IpV6lUMqUml8tFp+KBYn63dq7WNj9X14xy2xT1XhE7eZL5Ap/LgfQlyRFlCgo7PHrhvvJTp0ggf8pMQrsGR78Erefpu/WW9QZ0yo6eu8WmQeg7d1zeYYJBnxQAAAAASUVORK5CYII=','cl':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAJ9SURBVDhP7ZJNaBNBFMd3ZjfZRGO/TNKPNMm2amJSG6sgqaUtEiExihIsFREV0YK1SEEQ9aAggvXi1ZMKnooSiyKkh1BoELXiQUhSDdikLCkV8WAVpE2zuzPOjBFSsUHotT92ZnbfvPfn7X+GW2fNgNK6gpHzFy9H2j0DHqvFXQpVApPBdMZS6dEVguFwWOxqcg51tUinTAa9Kb/wYxohpGAO0yIKfcGkCNlra1wui9k3JcsxyEHRLzkOJrKz40IpkQv1hBo7rLZIwLV1cElVf76V84/fzc1HoariIuB4msMjAWABIdKTtldy9DWYNpnjH3P3TBvE+m0Wy36awwQDgUD9Hofj2FGf5xoHoDqZzd2fyuQfxl7FFuj+v2g+fc5f1FQh8+1z0rZcY1M0lUSxDtLNw54dV/o62m8YdKI4+j51c2Im86CSGAViTLsWNM0IEC8A4iLA5IHB3qC9u7Xl+LKiFKLJ5O301/lniUTi+++y1UGYWslho6YBqKmQ2EAD5IUCOERmlcwQLkLm139Aa5Bm1NjB0sMiA8H4y/jc65z8xMjrxP5dO6+2SY2RYDBopUmVICoaWZRiUU+FKRhgjFmHzz/M3I2m0iMFRVk8sdt3vVdqPRveF25maasBWYcKzy+xK0XaY8LslBOJ8S9iT+gpsUE55HUPdzqlfpPOWGeuNb1QFdYJA2MEEMQIQoDtVdUOvSCA7Zub/NUGsU4UBIgBUNj/lwFvDVwY7pacJzca9FXkYn9CGBXIAVCjaCflF3uL22L2vpHlCcBBY6fTfmAyOxv9W5BxZ3Do0hFv2xlvg6WNfP7xqBwqTuO0ng5qHRhLTj8i6zprguN+AVlc8AmBito2AAAAAElFTkSuQmCC','ca':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAJZSURBVDhPYxgFFANGKI0COjNyiwN0NZPVREXUgNx/QIyu7j+URpb7t+bi1XkoCh0cHDgCdQyqTORl/Bj/M/y/+fL1wb////0G6QIBRkaEwf+B8lysrJxGstJO0vz88nzsbFxrLl6ZzwKVZwh299W2U1eJsVNQCH/w/t2VM4+erbz65PWOX+y/WP///8/C/JuZ6d+/f4zMLMxMzMzMTL9+/vojxsctKM3HJyPOwyMANIIDaNs/sIHxASHO1ooKQWZyMr4P3n28vv/W/bmTVi7aCJLDB4A++vjz71+gff+ZgFwgZmQGMRi8tTRzzOVlfJ99/Hx33eXLDcQYBgIsLCygsIQFAygUGJkiPYL1jGWk7T/++PV6zcVrtYs2rD4OVUAQ/PnzByUOgIHMyPSP+R8ozP8Bzf/PyPgX7GJiAftPdph6kMGMjEAjmFZuXX/lzJOnB/k52cWC9XQb4/3C7ECxDVGHH3xlBnsZloSAHmb8zwxi8AiLvWJiZGLSEBezluTn1/j2+983XgnRJ/fu3fsJVokDaEorcVmqygdI8fNJc7Gxcl978eo8OJYXbFhz4Kun/6vvf/9+sVNUiHRSUUwEpitBLg+/A////f8FTCj/geEFTo7AiGACehDsEF42ZhEOFiZWYNCBXPkXmEx/owSqllYoW4ajVL2JvKwviH/z1esTf/4y/PjP8O8PIxPDP1A0gsRBCZwR6D8OFhYuQzlpBzl+fgkedjZeYE6ZjxpLUNCVkVPmr6uVAMx66kAuyGXIYQWOAAgTLAfCf0CcNReuLATRo4ASwMAAAMLxz6HNE06qAAAAAElFTkSuQmCC','bc':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAALlSURBVDhP7ZPvS1NRGMfvOXeb23XbnT/mmNOrm3OV1aZM0xVGLRBGoVAzMJAgpKIIehvRi/6CIHrZm96EYNFCyjKyib3IwKAllj+2qaWzlTp/te1u957OuV1uRu/qrV843HOf89wP3+d5zqV29N8C8lORMxAo6OEcl0959l5wFBfXQAhJjvjrVMknTyQvIpRKZ75ffzZ4jpYDkvz+E7agw37+eJ3r6tf1zbU38wtDo3NzwxOJZERDq0oZjaZETdNwfjWV6nsfuTv2efGtWV9oZ3VaNsvnQXgqFlLJLNgR6Nh9qJrrOuq09yTWtxZfTk7fiS+vjGYEMW3QaM2VRSaHxWQoZyi1dmljc+rJx5nbeSGv9tisB7gik5WCVB5BBCChtQfaPUdqqrt9VdzZjQz/o3/i063h6aWHfQOPJ/oH++Nzq6kvWUFAAFFakp/O5nKhgVB0nN+cJXsSwz3RAgRUErDNWdvVaq/uFkRReBAZvzmemO8dHR1YJ2dEanVORID63R7wd+8xCCCEHbrdbYWtNVVBFQTqkdm5e+EP73rD4XBezlOE3W2HSENikkkRRwUpggUAQJJDIgwXgUghlmX/GBSRIBTgapSJErIE1Ol0OKzcAMzADiORwa3XsXifgMTsQUfVmQauptPn8+nkHEXYoQJE8n7M4RDxRgFii1By+Hw62jsSi99X05AOuvdda6quPd3c7LfgI0h1dtI0nSWulWqwRQWO8VIrMBUbREAqT8/ql1d4tEDsu8rMLZUmk1sEKG0pt0NnhjeWMIUVzVVcm9VosGpVKjq5uZVMwoKR2kyu5Jir9qSNNXJ8Pp99NRMLScBEIiFOzkx+A4wpKgLAN1Ta/BVGQz1XZKxzFBft32Mp87rMpY3FDMPii03h28CoIFTvMpc21dssh1mdTp/leTgUnX20fXKSvF4vE2xsuRL07LuEYRz+9eQTqUwyUfINWdvKpsS1dCZ14+mLi/L7jv5ZFPUTYQ8a4U3dkpEAAAAASUVORK5CYII=','bb':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAKrSURBVDhP7ZPPTxNBFMd3Zrrd7W6hLaVEAy0Si0YSEWPQgwY0AUTjwcQLGg4af8SbJ6MXQ6KJ/4MHPXpQj4gRE9RERUlEAUEjGJoYJAKBtuyPdruz45vZ2uiJRK98ks3uvPd9b968eStt8t+g8rtCW9vh6KVk9OrxWLS/UQ2myuYNofDcyCycJf7Sp/tAR/O5+vjNvWGtNxGUG3SCA9z+0TCn366bo/PF0ny9IjfLCEmzdtF8spp9+KPkfNcICYYJiT7PGUOYB6TTx5T+zp7uvi21A+1VWl+m4MyNG9YQuBj3Lzj0wyfDfjZtFYYdj/3ktqVS6fObvPVgxiqO5l13mdsAVyQ8kmRHe2JV59vD+smvVvH9SDZ/b8KwXgoJUPCom6fUXqd03ZNYyLcxb4k6K4ZLDZdJrhAyhjHv2Yl49ZXdutY1axfePVpZuz1ZyL8wIZhL4PGg0aJS5iH+Fn2HD4J5IoQ8f+mDG8KoEZIdWnbcufur2WtfcviV4zg8WQVQe0xCDGJ5oAiGrERiAX4XFcABJSK+K3NAUZBcRFSVqrZtI9hZtOM3cA8MMlYSAogil4G5MikI/DiTC3ybMu3XCTnQdKYucqtJZvtjSqwW/PyGuRhySZhBiQhS8kAfRAkhHreXDQI8OTlsDq7m70yZ1lhzSO08VRe/3hLRO/QACoNfJISSkISh4j+rZsyjlMIB4ei+TiAE47nlp8PZ7N0x0xzcoSkHu2KRi62a3ikUgIqxGsFYq4ZZg16IvqlEUhNETlaRAOyNZCGETcRgLy4ulmq2NWZmsuZETUCO79TUPS1aaB8MttjQol4oiHHt1qDcsj2k7OKD7XhSAsrTU6qcTqpKGgY7PLKWf/zX+TmtrT365ZQ+0FtTfbpJVRrK5g0p/3oX/NUm/44k/QJltwxRWJXCQwAAAABJRU5ErkJggg==','pt':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAANcSURBVDhPzZPbb9tUGMDP8TV2LnbsOHZzddwoCVo12MKAMjRxqSb2wEBIFUjbf8Ne9mfAnpDgAZ4QjAkhhDZQ0Sg0pFlX1pYkW4hzreO7zUlUpG2qxuVpP8k6x5+s3/l8vu8DTz3waP1frLx+UTZKhXPTEyuXrHzhJe6Hm1f/s1BbW+cCMa76Al9zk2LFlZWzdjZz2hVEif/2myv/KKzX66RNcAIkYdTkBdlTMoXDSuUtq1Q670iK5LMMADgOApIEwo3rHz1RePLFV3OzJaXsKtm6lVGec9LKs05argU0TQIIAW4YbfTomHGoz6q112K/bF47Vrh8cb0MGVbzGUY2i9qqnUG/JIplP8KIIUEAqt/fIfv9TWqob2OOHQLPN0cvv/IBs3fvY+LIsWDl3Pm8nUqVjOqJ92Zq6Q0rn6v6iQSYS4jRCNDd7mZkb/9GrNH4BHY7rahnU4Yily1VXQWB74cgxBbC2jvvq7OC9nZfkk4jYcWW0iuAJGjcmA0j7fZvtK43qd79n7DRaJccT/d3Pv1wa5EBonzh3TwMAAFCgITQWwjNBH/KKC+vW4XiGTstU0EkAojxGGXU7jOdgx+Z3+9+Se8fbLFjZ7SxcX28MB1B4FjECkMcbT0IoI3NgziGobuE86A/f38IdCrw5huIYaGBh49c0Rw/gCTAUIUAsEIQ2HMJSOZUA5k9wpj+SU6mA2g7UcxzUQiGIUVhfiwuuLF4HMSjvKBVuLRQmuoH2w5qKdZK8EWPF3JWUT1FjifNhXDYaownt767VbzPfUFNd25D1/dCguTdlFixs7lls6S9gNY3HTGlggjLEbZhKFwyDDBW8hPxnJdMykh4Bh9PWse2TfnCuhTEIlXARmVT1Z63sksnXSFVQ23DoTqy1KC/Ter9PXIw+AOzLR8GATVcPXuZRW2zyPBxBjuN2bCxuS8a0i7jj7qYYQww0zyEgW+HNM14sVjGE1PPoMzyHsdraFoEO5NVqd6D20+clL+p19c4O4olHC6pOLKiGZXqmllS56NXeGT0vv7q2rEZPk63u2v39u5O9NZWJ7+U6oDhoEm3ezfpzsEGNRyizD0elS8ebTU/+1fCh+nduWONfv35wWTj++1ClGziM0cPGEoJSTrN3Nv9/OizpxYA/gJQmG3bevSCSgAAAABJRU5ErkJggg==','sc':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAKlSURBVDhPzZLPT9NgGMfftlvXdqXt1q1sg/1gA9QZY8QQxAOiiQZFDlwMnvQfMPFP8B8w8eDBxMQLePRkPMiBhPAbERgwQaYsMNjQpgKDwuha6ttuiCRDUC98mrdt0qeffp+nLzj1IMXrv4Beb31wyec9214Zquug7Q7P9NS7J38tbLrV4Wc44QJtd59hHRV1Tr4SrkAURS1gfPTN0xMLo83NtIeORP3+c63lnugdwROpY1kvitsogKIYyOU2wfBA56vjhMjt9kdN7vJQM8t56znOC1P5qgmCATbCDqxW0pQhCFIQ9r9+WVJ48+7DGpJkQxTlDAi+2haXEL7BcT4nZeeAzUYXqw5jCEcGul78EjY2NpJWuqrSJfjrfYGLbYI7cpXngwGcoGASAqZAi6t0U4WEnc/Np233Ht93uUNXGK6iFrYVYdjyAEVxNoJkAAaHjaCo+dKfMIRDg13PzEqHK3gtGG7oCFc3tASrLte43WEbXeYCFgt+Itk+iK7rZrWum/txz7j/XzDj5A+f55S8LOXkrASj65qmkPBjOIrBdo3jiLn9jqoqYDk1PWoKE/GhmfzWUo+0Lg1ty+L83p6qAR3QVgvhNLIbP6PA0XJDmEpNfTSFEF0URS2VjK/NTvfHacYx/v3b58F0erZ3W5bkvLrrgqoyFMPMuZbCEK4sxyb2hYdIJiY25j+NJOOTTTFemBNzuezqlry2vruziaiawmhq3gIzwLSFTW0ss+XFmdLCA3r1xOyHxdhYd5+2s/FeXE/2bcsbK3AkJGbBeNxKWjFjznAkhRnGYscID8hkFnaT85Nplhe+ZLOZuCQujq1JSxlZ/oFpmupRlB2YMNZ9YuE+S1+nthLx4YWZiZ4x1snHNVXJW3EqAH8Vnk7PvS2WnVoA+AkcrQYj0blvFgAAAABJRU5ErkJggg==','yb':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAGsSURBVDhP7VI7SwNBEN7Zu727aERDioBKyphCxCcWKZRAECRgJ9japbXzP8R/YGORPiABf4GFhaAQiOl8gSkkxBQX7rK7zuyd2liYpPW729157ezOt8P+MTGgUCjNn58eXuazmVXUFdMMzIe+ePwJrcfOfeWstmMLESrN2Oxt+7V5235pAGhQOOI4hiL+kR7LGB6BFKZBrucW9qdckULT0KYJo/XD89t146ZZpUDuc2dgDbTruop0KeX3AWEYGptlWZrkRCIB056dXsst7qEc2lImAMt0u/1Bt16vv5tdI6K0kfvAxfV9H7g5HRinYiL3WODIG/T7Sc6lRxVjzcTHmCAuOTCVTgfAnVBwtCHd4yeMH0r3epZFyQw0XjEWR4Z5bUwxnAnhK6F5uQlhclDbEIJU0kuXy+U851wrpQDXIY0gCAwVjuOYCugRyS+UAOYyibI9l/RmKYfn+ypOqHUum9k6KKwcEx+cJmxYrOWHV2Q5Wkx3Y2doK7bLpWxmEwO1EELDdrGYuTg5ukLjMrrp2rTRcILjN5CfejeiiyRE66lzV6nWdo3tHxOAsU+yNbN/e6ALeQAAAABJRU5ErkJggg==','ff':'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20d%3D%22M2.4%2014.4%206.9%206h9.8v8.4z%22%20fill%3D%22none%22%20stroke%3D%22%234f9dd9%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M9.6%209.5h4.4%22%20stroke%3D%22%234f9dd9%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E','ss':'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20d%3D%22M2.3%2012.7c0-1.7%202.6-2.2%205.1-2.2h4.3V8.2c0-.4.3-.7.7-.7h1.3c.4%200%20.7.3.7.7v2.3h1.5c1.1%200%201.9.9%201.9%202.2s-.8%202.4-1.9%202.4H5.1c-1.7%200-2.8-.8-2.8-2.4z%22%20fill%3D%22%23d2a43c%22%2F%3E%3Cpath%20d%3D%22M9.1%208V5.7c0-.4.3-.7.7-.7s.7.3.7.7V8%22%20fill%3D%22none%22%20stroke%3D%22%23d2a43c%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E'};
+const TYPE_EN={light_tank:'Light Tank',medium_tank:'Medium Tank',heavy_tank:'Heavy Tank',tank_destroyer:'Tank Destroyer',spaa:'SPAA',fighter:'Fighter',assault:'Strike Aircraft',bomber:'Bomber',attack_helicopter:'Attack Helicopter',utility_helicopter:'Utility Helicopter',destroyer:'Destroyer',light_cruiser:'Light Cruiser',heavy_cruiser:'Heavy Cruiser',battlecruiser:'Battlecruiser',battleship:'Battleship',submarine:'Submarine',frigate:'Frigate',boat:'Torpedo / Patrol Boat',heavy_boat:'Submarine Chaser / Gunboat',barge:'Landing Craft / Barge'};
+function typeImg(t,extra){const ti=TYPE_INFO[t];if(!ti)return '';return `<img class="ticon${extra?' '+extra:''}" src="${TYPE_ICON[ti.ic]}" alt="" title="${typeName(t)}">`;}
+function typeName(t){return LANG==='zh'?((TYPE_INFO[t]||{}).n||''):(TYPE_EN[t]||'');}
+const KIND={tt:{n:'可研发',en:'Researchable',c:'#3f73c8'},prem:{n:'金币车',en:'Premium',c:'#b8860f'},pack:{n:'礼包车',en:'Pack',c:'#9a52c4'},sq:{n:'联队车',en:'Squadron',c:'#2f9166'},event:{n:'活动车',en:'Event',c:'#c1701f'},mkt:{n:'市场车',en:'Market',c:'#1f8fa0'},hidden:{n:'隐藏',en:'Hidden',c:'#6c7887'}};
+function kname(k){const o=KIND[k]||KIND.tt;return LANG==='zh'?o.n:o.en;}
+const GE_SVG='<svg class="geicon" viewBox="0 0 16 12" aria-hidden="true"><path fill="#f0b949" d="M8 3.2 L6.2 1.8 L4 1.2 L1 1.6 L3.2 3.4 L1.6 3.6 L4.2 5.2 L2.8 5.5 L5.6 7 L7.2 7.2 L6.4 10 L8 11.4 L9.6 10 L8.8 7.2 L10.4 7 L13.2 5.5 L11.8 5.2 L14.4 3.6 L12.8 3.4 L15 1.6 L12 1.2 L9.8 1.8 Z"/></svg>';
+const SL_SVG='<svg class="slicon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.4" fill="#96a3b3" stroke="#6d7b8c" stroke-width=".8"/><circle cx="8" cy="8" r="6.1" fill="#e3e9f0" stroke="#aab6c4" stroke-width=".6"/><circle cx="8" cy="8" r="4.5" fill="none" stroke="#8b98a8" stroke-width=".5"/><path fill="#5d6b7d" d="M8 3.9l1.2 2.4 2.7.4-2 1.9.5 2.7L8 10l-2.4 1.3.5-2.7-2-1.9 2.7-.4z"/></svg>';
+function geHTML(n){return '<span class="cur">'+GE_SVG+'<span>'+fmtFull(n)+'</span></span>';}
+function slHTML(n){return '<span class="cur">'+SL_SVG+'<span>'+fmtFull(n)+'</span></span>';}
+function geTxt(n){return fmtFull(n)+' '+tr('金鹰','GE');}
+function slTxt(n){return fmtFull(n)+' '+tr('银狮','SL');}
+function cleanCardSn(s){return (s||'').replace(/^[\s\u{1F1E6}-\u{1F1FF}\u{2190}-\u{2BFF}\u{F000}-\u{F8FF}]+/u,'');}
+function cardDispName(v,isTT){
+  if(LANG==='en')return isTT?(v.e||v.n):(cleanCardSn(v.sn_en)||v.e||cleanCardSn(v.sn)||v.n);
+  return isTT?v.n:(cleanCardSn(v.sn)||v.n);
+}
+function vehDispName(v){return LANG==='zh'?v.n:(v.e||v.sn_en||v.n);}
+const FLAGS={usa:'🇺🇸',germany:'🇩🇪',ussr:'☭',britain:'🇬🇧',japan:'🇯🇵',china:'🇨🇳',italy:'🇮🇹',france:'🇫🇷',sweden:'🇸🇪',israel:'🇮🇱'};
+const BRNAME={army:'陆战',aviation:'航空',ships:'舰艇',boats:'快艇',helicopters:'直升机'};
+let state={nation:'usa',branch:'army',target:null,owned:new Set(),zoom:0.7,goal:false,openFolder:null,sideOpen:false,showHidden:false};
+function syncSide(){const sd=el('side');if(sd)sd.classList.toggle('closed',!state.sideOpen);}
+let VMAP={}; // id -> vehicle (current branch)
+let NINDEX=[]; // global search index
+
+function fmt(n){if(n==null)return'—';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(n>=1e5?0:1)+'k';return''+n;}
+function fmtFull(n){return n==null?'—':n.toLocaleString('en-US');}
+function el(id){return document.getElementById(id);}
+function toast(m){const t=el('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+
+// build global search index
+(function(){
+  for(const n in DATA.nations){const nd=DATA.nations[n];
+    for(const b in nd.branches){const bd=nd.branches[b];
+      for(const v of bd.vehicles){NINDEX.push({id:v.id,idl:v.id.toLowerCase(),n:v.n,sn:v.sn||'',sne:v.sn_en||'',e:v.e,nat:n,br:b,k:v.k,r:v.r});}
+    }}
+})();
+
+function buildNations(){
+  const c=el('nations');c.innerHTML='';
+  for(const n in DATA.nations){
+    const b=document.createElement('button');b.className='nat'+(n===state.nation?' on':'');
+    b.innerHTML=`<span class="fl">${FLAGS[n]||''}</span>${natName(n)}`;
+    b.onclick=()=>{state.nation=n;state.target=null;pickBranch();showEmpty();buildNations();render();centerTreeH();};
+    c.appendChild(b);
+  }
+}
+function availBranches(){return Object.keys(DATA.nations[state.nation].branches);}
+function pickBranch(){const av=availBranches();if(!av.includes(state.branch))state.branch=av[0];}
+function buildBranches(){
+  const c=el('branches');c.innerHTML='';
+  for(const b of availBranches()){
+    const btn=document.createElement('button');btn.className='br'+(b===state.branch?' on':'');
+    const cnt=visVehicles(DATA.nations[state.nation].branches[b]).length;
+    btn.textContent=`${brFull(b)} ${cnt}`;
+    btn.onclick=()=>{state.branch=b;state.target=null;showEmpty();buildBranches();render();centerTreeH();};
+    c.appendChild(btn);
+  }
+}
+function buildLegend(){
+  const c=el('legend');c.innerHTML='';
+  for(const k in KIND){if(k==='hidden'&&!state.showHidden)continue;const d=document.createElement('span');d.className='lg';
+    d.innerHTML=`<span class="dot" style="background:${KIND[k].c}"></span>${kname(k)}`;c.appendChild(d);}
+}
+
+function curBranch(){return DATA.nations[state.nation].branches[state.branch];}
+// hidden / legacy / event-mode-only vehicles are only listed when the top-right switch is ON
+function visVehicles(bd){return state.showHidden?bd.vehicles:bd.vehicles.filter(v=>v.k!=='hidden');}
+
+let CUR_L=null;
+// Collapse each folder group into a single card (head) and compact the rows of every research column.
+function buildLayout(bd){
+  if(bd._L&&bd._L._hidden===state.showHidden)return bd._L;
+  const vs=visVehicles(bd);
+  // ---- folder groups ----
+  const groups={};
+  for(const v of vs){ if(v.fg){(groups[v.fg]=groups[v.fg]||[]).push(v);} }
+  const headOf={},membersOf={},cardOf={};
+  for(const k in groups){
+    groups[k].sort((a,b)=>(a.y-b.y)||(a.w-b.w));
+    const h=groups[k].find(x=>!x.fhead)||groups[k][0];
+    headOf[k]=h;membersOf[h.id]=groups[k];
+  }
+  for(const v of vs){ cardOf[v.id]=(v.fhead&&v.fg&&headOf[v.fg])?headOf[v.fg].id:v.id; }
+  // ---- research cards compacted into rows (folder members hidden) ----
+  const pos={},resMaxRow={};
+  let researchMaxX=0;
+  for(const r of bd.ranks){
+    const cols={};
+    for(const v of vs){
+      if(v.r!==r||v.k!=='tt'||v.fhead)continue;
+      (cols[v.x]=cols[v.x]||[]).push(v);
+    }
+    let maxRow=0;
+    for(const x in cols){
+      cols[x].sort((a,b)=>(a.y-b.y)||(a.w-b.w));
+      cols[x].forEach((v,i)=>{
+        pos[v.id]={x:+x,row:i};
+        if(i+1>maxRow)maxRow=i+1;
+        if(+x>researchMaxX)researchMaxX=+x;
+      });
+    }
+    resMaxRow[r]=maxRow;
+  }
+  // ---- special block: two independent game columns (shop.blkx order); hidden appended to their RIGHT ----
+  // special cards now use the SAME card shape/size as research cards (160x88, grid step 172x98)
+  const SP_W=NW,SP_H=NH,SP_STEP_X=CELLW,SPEC_GAP=26,HID_EXTRA_GAP=22;
+  const specX0Px=(researchMaxX+1)*CELLW+SPEC_GAP;            // relative to PADX (150)
+  const hidStartPx=specX0Px+2*SP_STEP_X+HID_EXTRA_GAP;       // right of BOTH normal special columns
+  const spNorm=vs.filter(v=>v.k!=='tt'&&v.k!=='hidden');
+  const spHid=vs.filter(v=>v.k==='hidden');
+  const spCell={},hidCell={},spRows={},hidBandRows={};
+  for(const r of bd.ranks){
+    const c0=[],c1=[];
+    for(const v of spNorm){
+      if(v.r!==r)continue;
+      if(v.sc===1)c1.push(v);else c0.push(v);   // sc=0 (and safe default) -> left column, sc=1 -> right column
+    }
+    c0.sort((a,b)=>((a.so!=null?a.so:999)-(b.so!=null?b.so:999))||((a.n||'').localeCompare(b.n||'','zh')));
+    c1.sort((a,b)=>((a.so!=null?a.so:999)-(b.so!=null?b.so:999))||((a.n||'').localeCompare(b.n||'','zh')));
+    c0.forEach((v,i)=>{spCell[v.id]={col:0,row:i};});
+    c1.forEach((v,i)=>{spCell[v.id]={col:1,row:i};});
+    spRows[r]=Math.max(c0.length,c1.length);
+    // hidden block: game-order sort key (h1,h2,h3), filled column-major to the right of the two columns
+    const hl=spHid.filter(v=>v.r===r).sort((a,b)=>((a.h1||0)-(b.h1||0))||((a.h2||0)-(b.h2||0))||((a.h3||0)-(b.h3||0))||((a.n||'').localeCompare(b.n||'','zh')));
+    if(hl.length){
+      const baseRows=Math.max(resMaxRow[r]||0,spRows[r],3);
+      const hcols=Math.max(1,Math.ceil(hl.length/baseRows));
+      const rpc=Math.ceil(hl.length/hcols);
+      hl.forEach((v,i)=>{hidCell[v.id]={col:Math.floor(i/rpc),row:i%rpc};});
+      hidBandRows[r]=rpc;
+    }else hidBandRows[r]=0;
+  }
+  // ---- band heights & rank offsets ----
+  const rowsPerRank={},rankY={};
+  let yy=0;
+  for(const r of bd.ranks){
+    rowsPerRank[r]=Math.max(resMaxRow[r]||0,spRows[r]||0,hidBandRows[r]||0,1);
+    rankY[r]=yy;yy+=rowsPerRank[r]+1;
+  }
+  // ---- display coordinates (lx,ly pixel offsets relative to PADX/PADY; x,y kept for research arrows) ----
+  const disp={};let maxRightPx=(researchMaxX+1)*CELLW;
+  for(const v of vs){
+    if(v.k==='tt'){
+      const cid=cardOf[v.id];
+      const gx=pos[cid].x,gy=rankY[v.r]+pos[cid].row;
+      disp[v.id]={x:gx,y:gy,lx:gx*CELLW,ly:gy*CELLH,w:NW,h:NH};
+    }else{
+      const sp=(v.k==='hidden'?hidCell[v.id]:spCell[v.id])||{col:0,row:0};
+      const lx=(v.k==='hidden'?hidStartPx:specX0Px)+sp.col*SP_STEP_X;
+      const ly=(rankY[v.r]+sp.row)*CELLH;
+      disp[v.id]={x:lx/CELLW,y:ly/CELLH,lx:lx,ly:ly,w:SP_W,h:SP_H};
+      if(lx+SP_W>maxRightPx)maxRightPx=lx+SP_W;
+    }
+  }
+  const innerW=Math.ceil(Math.max(maxRightPx+60,(researchMaxX+1)*CELLW+120));
+  const totalW=Math.ceil(innerW/CELLW);
+  const sepX=(spNorm.length||spHid.length)?(150+researchMaxX*CELLW+NW+13):null;
+  const hidSepX=(state.showHidden&&spHid.length)?(150+hidStartPx-11):null;
+  bd._L={groups:groups,headOf:headOf,membersOf:membersOf,cardOf:cardOf,rankY:rankY,bandH:rowsPerRank,totalH:yy,disp:disp,researchMaxX:researchMaxX,totalW:totalW,innerW:innerW,sepX:sepX,hidSepX:hidSepX,_hidden:state.showHidden};
+  return bd._L;
+}
+function cardActive(cid){
+  const ms=CUR_L&&CUR_L.membersOf[cid];
+  if(ms)return ms.some(m=>isInPath(m.id));
+  return isInPath(cid);
+}
+function renderFolderPop(bd,L){
+  document.querySelectorAll('.folderPop').forEach(x=>x.remove());
+  const fg=state.openFolder;if(!fg||!L.groups[fg])return;
+  const members=L.groups[fg],head=L.headOf[fg],hp=L.disp[head.id];
+  const pop=document.createElement('div');pop.className='folderPop';pop.id='folderPop';
+  const popW=264,estH=54*members.length+92;
+  let left=PADX_()+hp.x*CELLW+NW+14;
+  if(hp.x>=L.researchMaxX)left=PADX_()+hp.x*CELLW-popW-14;
+  if(left<8)left=8;
+  let top=PADY_()+hp.y*CELLH-12;
+  const maxTop=PADY_()+L.totalH*CELLH+50-estH;
+  if(top>maxTop)top=Math.max(0,maxTop);
+  pop.style.left=left+'px';pop.style.top=top+'px';
+  pop.onclick=e=>e.stopPropagation();
+  let h=`<div class="fphead"><span>${tr('⧉ 折叠组 · ','⧉ Folder · ')+members.length+tr(' 辆',' vehicles')}</span><button class="fpx" title="${tr('收起','Collapse')}">✕</button></div>`;
+  members.forEach(m=>{
+    const inpath=isInPath(m.id),owned=state.owned.has(m.id),isTgt=(state.target===m.id);
+    const clickable=state.goal&&inpath;
+    const brv=(m.br&&m.br[1]!=null)?m.br[1]:(m.br?m.br[0]:null);
+    const kc=KIND[m.k]||KIND.tt;
+    let cost;
+    if(m.k==='prem')cost=geHTML(m.g);
+    else if(m.k==='pack')cost=`<span class="pk">${tr('商城礼包','Store Pack')}</span>`;
+    else if(m.k==='sq')cost=`<span class="rp">${fmt(m.rp)} SRP</span>`;
+    else if(m.k==='tt')cost=`<span class="rp">${fmt(m.rp)} RP</span>`;
+    else cost=`${fmt(m.rp)} RP`;
+    const fpick=!!(state.customPick&&state.customDraft&&state.customDraft.has(m.id));
+    h+=`<div class="fpitem${(state.customPick?fpick:owned)?' owned':''}${isTgt?' tgt':''}${inpath?' inp':''}${clickable?' clickable':''}${fpick?' fpick':''}" data-id="${m.id}" title="${vehDispName(m)} · ${kname(m.k)}">
+      <img decoding="async" data-id="${m.id.toLowerCase()}" data-b="${state.branch}" onload="this.classList.add('in')" onerror="imgFail(this)" alt="">
+      <div class="fpinfo"><div class="fpname">${vehDispName(m)}${!m.fhead?'<span class="fpheadtag">'+tr('头车','Lead')+'</span>':''}</div>
+      <div class="fpsub">${typeImg(m.t,'ticon-s')}${tr(ROMAN[m.r]+' 级','Rank '+ROMAN[m.r])} · BR ${brv!=null?brv.toFixed(1):'—'} · ${cost}</div></div>
+      ${(state.customPick?fpick:owned)?'<span class="fpcheck">✓</span>':''}</div>`;
+  });
+  h+=`<div class="fptip">${state.customPick?tr('自定义已研发：点击成员标记 / 取消「已研发」，选好后点面板上的「确认」','Custom researched: click members to toggle researched, then click Confirm in the panel'):(state.goal?tr('点击金色高亮载具可标记 / 取消「已研发」','Click highlighted vehicles to toggle researched'):tr('点击载具设为研发目标；折叠组仅头车推进主线','Click a vehicle to set research target; only the lead vehicle advances the main line'))}</div>`;
+  pop.innerHTML=h;
+  pop.querySelector('.fpx').onclick=e=>{e.stopPropagation();state.openFolder=null;render();};
+  pop.querySelectorAll('.fpitem').forEach(row=>{
+    row.onclick=e=>{
+      e.stopPropagation();const id=row.dataset.id;
+      if(state.customPick){toggleDraft(id);return;}
+      if(state.goal&&isInPath(id))toggleOwn(id);else selectTarget(id);
+    };
+  });
+  el('nodes').appendChild(pop);
+  pop.querySelectorAll('img[data-id]').forEach(im=>{im.src=imgUrl(im.dataset.id);});
+}
+const PADX_=()=>150, PADY_=()=>20;
+
+function render(){
+  const bd=curBranch();const vs=visVehicles(bd);VMAP={};vs.forEach(v=>VMAP[v.id]=v);
+  const L=buildLayout(bd);CUR_L=L;
+  const inner=el('treeInner');
+  const W=L.innerW||L.totalW*CELLW+50, H=L.totalH*CELLH+120;
+  inner.style.width=W+'px';inner.style.height=H+'px';
+  const svg=el('arrows');svg.setAttribute('width',W);svg.setAttribute('height',H);
+  svg.style.width=W+'px';svg.style.height=H+'px';
+  let paths='';
+  const PADX=150,PADY=20;
+  // rank labels + separators
+  let labels='';
+  const ranks=bd.ranks;
+  for(const r of ranks){
+    const y=PADY+L.rankY[r]*CELLH;
+    const ru=bd.rankUnlocks;
+    let unlockTxt='';
+    const prev=r-1;
+    if(ru && ru[prev]!=null && ru[prev]>0){unlockTxt=tr(`解锁需 ${ru[prev]} 辆 ${ROMAN[prev]} 级`,`Unlock: ${ru[prev]} at ${ROMAN[prev]}`);}
+    labels+=`<div class="ranklabel" style="top:${y}px"><div class="rn">${ROMAN[r]}</div><div class="ru">${unlockTxt}</div></div>`;
+    labels+=`<div class="ranksep" style="top:${y-6}px;width:${W-160}px"></div>`;
+  }
+  if(L.sepX!=null)labels+=`<div class="vsep" style="left:${L.sepX}px;top:6px;height:${L.totalH*CELLH-12}px"></div>`;
+  if(L.hidSepX!=null)labels+=`<div class="vsep hidvsep" style="left:${L.hidSepX}px;top:6px;height:${L.totalH*CELLH-12}px" title="${tr('右侧为隐藏载具区','Hidden vehicles on the right')}"></div>`;
+  // arrows (researchable req) — drawn between displayed cards (folder members map to the folder card)
+  for(const v of vs){
+    if(v.k!=='tt'||!v.q)continue;const p=VMAP[v.q];if(!p)continue;
+    if((state.branch==='army'||state.branch==='aviation')&&v.r===2&&p.r===1)continue;
+    const fromId=L.cardOf[p.id],toId=L.cardOf[v.id];
+    if(fromId===toId)continue;
+    const fp=L.disp[fromId],tp=L.disp[toId];if(!fp||!tp)continue;
+    const x1=PADX+fp.x*CELLW+NW/2, y1=PADY+fp.y*CELLH+NH;
+    const x2=PADX+tp.x*CELLW+NW/2, y2=PADY+tp.y*CELLH;
+    let d;
+    if(Math.abs(x1-x2)<2){d=`M${x1},${y1} L${x2},${y2}`;}
+    else{const my=(y1+y2)/2;d=`M${x1},${y1} L${x1},${my} L${x2},${my} L${x2},${y2}`;}
+    const inpath=cardActive(fromId)&&cardActive(toId);
+    paths+=`<path d="${d}" fill="none" stroke="${inpath?'#2e7ce8':'#b3c0d0'}" stroke-width="${inpath?2.5:1.5}" ${inpath?'':'opacity="0.8"'}/>`;
+    paths+=`<path d="M${x2-4},${y2-6} L${x2},${y2} L${x2+4},${y2-6}" fill="none" stroke="${inpath?'#2e7ce8':'#b3c0d0'}" stroke-width="1.5"/>`;
+  }
+  svg.innerHTML=paths;
+  // nodes (only folder heads / solo vehicles are rendered; members live in the folder popup)
+  const nc=el('nodes');nc.innerHTML=labels;
+  nc.classList.toggle('goal',!!state.goal);
+  nc.classList.toggle('pickmode',!!state.customPick);
+  for(const v of vs){
+    if(v.fhead)continue;
+    const members=L.membersOf[v.id];
+    const isFolder=!!(members&&members.length>1);
+    const pos=L.disp[v.id];
+    const d=document.createElement('div');
+    d.className='node k-'+v.k+(v.k!=='tt'?' sp':'')+(isFolder?' folder':'');
+    const pathMs=isFolder?members.filter(m=>isInPath(m.id)):(isInPath(v.id)?[v]:[]);
+    const inpath=pathMs.length>0;
+    const extra=inpath&&pathMs.every(m=>isExtra(m.id));
+    const ownSrc=(state.customPick&&state.customDraft)?state.customDraft:state.owned;
+    const ownedAll=(pathMs.length?pathMs:[v]).every(m=>ownSrc.has(m.id));
+    if((isFolder?members.some(m=>m.id===state.target):v.id===state.target))d.classList.add('target');
+    if(ownedAll)d.classList.add('owned');
+    if(inpath)d.classList.add('inpath');
+    if(extra)d.classList.add('extra');
+    if(isFolder&&state.openFolder===v.fg)d.classList.add('open');
+    if(state.customPick&&state.customDraft){
+      const anyIn=isFolder?members.every(m=>state.customDraft.has(m.id)):state.customDraft.has(v.id);
+      if(anyIn)d.classList.add('picksel');
+    }
+    d.style.left=(PADX+(pos.lx!=null?pos.lx:pos.x*CELLW))+'px';d.style.top=(PADY+(pos.ly!=null?pos.ly:pos.y*CELLH))+'px';
+    const kc=KIND[v.k]||KIND.tt;
+    const brv=(v.br&&v.br[1]!=null)?v.br[1]:(v.br?v.br[0]:null);
+    if(isFolder){
+      let bmin=Infinity,bmax=-Infinity;
+      for(const m of members){const bv=(m.br&&m.br[1]!=null)?m.br[1]:(m.br?m.br[0]:null);if(bv!=null){bmin=Math.min(bmin,bv);bmax=Math.max(bmax,bv);}}
+      const brTxt=bmin===Infinity?'':(Math.abs(bmax-bmin)<0.05?bmin.toFixed(1):bmin.toFixed(1)+'-'+bmax.toFixed(1));
+      let costHtml;
+      if(v.k==='prem'){costHtml=geHTML(v.g);}
+      else if(v.k==='pack'){costHtml=`<span class="pk">${tr('商城礼包','Pack')}</span>`;}
+      else if(v.k==='sq'){costHtml=`<span class="rp">${fmt(v.rp)} SRP</span>`;}
+      else if(v.k==='hidden'){costHtml=`<span class="hid">${tr('隐 藏','Hidden')}</span>`;}
+      else{costHtml=`<span class="rp">${fmt(v.rp)} RP</span>`;}
+      const nm=members.map(m=>vehDispName(m)).join('/');
+      d.innerHTML=`<img class="vimg" decoding="async" data-b="${state.branch}" data-id="${v.id.toLowerCase()}" data-src="${imgUrl(v.id)}" onload="this.classList.add('in')" onerror="imgFail(this)" alt="">
+        <div class="r1"><span class="rk">${ROMAN[v.r]}</span><span>${brShort(state.branch)}</span>${typeImg(v.t)}<span class="br">${brTxt}</span></div>
+        <div class="bb"><div class="nm" title="${nm}">${nm}</div><div class="cost">${costHtml}<span class="fold" title="${tr('折叠组：点击展开','Folder: click to expand')}">⧉ ${members.length}</span></div></div>`;
+      d.onclick=e=>{e.stopPropagation();state.openFolder=(state.openFolder===v.fg?null:v.fg);render();};
+      d.title=`${nm}\n${tr(`折叠组 ${members.length} 辆 · ${ROMAN[v.r]}级 · BR ${brTxt||'—'}`,`Folder of ${members.length} · Rank ${ROMAN[v.r]} · BR ${brTxt||'—'}`)}\n`+(state.customPick?tr('自定义已研发：点击展开折叠组，在弹窗里勾选成员','Custom researched: expand folder to pick members in popup'):tr(`点击展开 / 收起成员；仅头车「${vehDispName(v)}」推进主线`,`Click to expand/collapse members; only the lead vehicle advances the main line`));
+      nc.appendChild(d);
+      continue;
+    }
+    if(v.k!=='tt'){
+      const cardNm=cardDispName(v,false);
+      let priceHtml;
+      if(v.k==='prem')priceHtml=`<span class="geprice">${fmtFull(v.g)}</span>${GE_SVG}`;
+      else if(v.k==='pack')priceHtml=`<span class="pkword">${tr('礼包','Pack')}</span>`;
+      else if(v.k==='hidden')priceHtml=`<span class="hidtag">${tr('隐藏','Hidden')}</span>`;
+      else priceHtml=v.mk?`<span class="mkico" title="${tr('市场交易 / Gaijin 商店','Marketplace / Gaijin store')}">G</span>`:'';
+      const medal=(v.k==='prem'||v.k==='pack')?`<span class="spmedal">★</span>`:'';
+      const evtMark=(v.k==='event'&&!v.mk)?`<span class="spevtmark" title="${tr('活动载具','Event vehicle')}"></span>`:'';
+      d.innerHTML=`${medal}${evtMark}<img class="vimg" decoding="async" data-b="${state.branch}" data-id="${v.id.toLowerCase()}" data-src="${imgUrl(v.id)}" onload="this.classList.add('in')" onerror="imgFail(this)" alt="">
+        <div class="r1"><span class="rk">${ROMAN[v.r]}</span><span>${brShort(state.branch)}</span>${typeImg(v.t)}<span class="br">${brv!=null?brv.toFixed(1):'—'}</span></div>
+        <div class="bb"><div class="nm" title="${vehDispName(v)}">${cardNm}</div><div class="cost">${priceHtml}</div></div>`;
+    }else{
+      let costHtml=`<span class="rp">${fmt(v.rp)} RP</span>`;
+      const tnm=cardDispName(v,true);
+      d.innerHTML=`<img class="vimg" decoding="async" data-b="${state.branch}" data-id="${v.id.toLowerCase()}" data-src="${imgUrl(v.id)}" onload="this.classList.add('in')" onerror="imgFail(this)" alt="">
+        <div class="r1"><span class="rk">${ROMAN[v.r]}</span><span>${brShort(state.branch)}</span>${typeImg(v.t)}<span class="br">${brv!=null?brv.toFixed(1):''}</span></div>
+        <div class="bb"><div class="nm" title="${vehDispName(v)}">${tnm}</div><div class="cost">${costHtml}</div></div>`;
+    }
+    const pathClick=state.goal&&isInPath(v.id);
+    d.onclick=()=>{ if(state.customPick){toggleDraft(v.id);return;} if(pathClick){toggleOwn(v.id);} else {selectTarget(v.id);} };
+    let priceTip;
+    if(v.k==='tt')priceTip=tr(`研发 ${fmtFull(v.rp)} RP · 购买 ${slTxt(v.sl)}`,`Research ${fmtFull(v.rp)} RP · Buy ${slTxt(v.sl)}`);
+    else if(v.k==='prem')priceTip=tr(`${geTxt(v.g)} 购买（无需研发点）`,`Buy with ${geTxt(v.g)} (no research needed)`);
+    else if(v.k==='pack')priceTip=tr('获取：商城礼包（真实货币，不能用金鹰购买；无需研发点）','Acquisition: store pack (real money, cannot buy with Golden Eagles; no research needed)');
+    else if(v.k==='sq')priceTip=tr(`联队研发点 ${fmtFull(v.rp)} SRP · 购买 ${slTxt(v.sl)}`,`Squadron RP ${fmtFull(v.rp)} SRP · Buy ${slTxt(v.sl)}`);
+    else if(v.k==='event')priceTip=tr('获取：限时活动'+(v.mk?' / 市场交易':'')+'（无需研发点）','Acquisition: limited-time event'+(v.mk?' / marketplace':'')+' (no research needed)');
+    else if(v.k==='mkt')priceTip=tr('获取：市场交易（无需研发点）','Acquisition: marketplace (no research needed)');
+    else priceTip=tr('隐藏 / 模式专车（不在常规科技树研发）','Hidden / event-mode vehicle (not in regular research tree)');
+    const ownWord=state.owned.has(v.id)?tr('取消','unmark'):tr('标记','mark');
+    d.title=(state.customPick?tr('【自定义已研发】点击标记 / 取消「已研发」\n','[Custom researched] Click to toggle researched\n'):'')
+      +`${v.n} (${v.e||''})\n${kname(v.k)}${typeName(v.t)?' · '+typeName(v.t):''} · ${tr(ROMAN[v.r]+'级','Rank '+ROMAN[v.r])} · BR ${brv!=null?brv.toFixed(1):'—'}\n${priceTip}${pathClick?tr('\n★ 研发路径载具'+(isExtra(v.id)?'（等级解锁补充）':'')+'：点击'+(state.owned.has(v.id)?'取消':'标记')+'已研发','\n★ Research path vehicle'+(isExtra(v.id)?' (rank unlock extra)':'')+': click to '+ownWord):''}`;
+    nc.appendChild(d);
+  }
+  renderFolderPop(bd,L);
+  applyZoom();
+  setupImgObserver();
+  buildBranches();
+  updateBanner();
+}
+
+let PATH=[];
+let PLAN=null;            // minimum-RP plan from scratch for the selected target
+let PLAN_SET=new Set(), PLAN_EXTRA=new Set();
+
+// ---------------- War Thunder research rules (verified against wiki / official roadmap) ----------------
+// 1) Direct line: to research a vehicle you must have researched AND purchased the vehicle before it (arrow).
+//    Since the 2023 roadmap the rank I <-> rank II research link is removed for Army & Aviation:
+//    rank I is a preview rank, so rank II vehicles need no rank I predecessor.
+// 2) Rank gate: to unlock rank r+1 you must have researched & purchased rankUnlocks[r] vehicles (5-6) of rank r.
+//    Foldered vehicles count too (their 50% RP cost is already in the data); owned premium/event/squadron vehicles also count.
+// 3) Minimum RP from scratch = direct line + cheapest extra researchable vehicles that satisfy every rank gate below the target.
+function qEff(v){
+  const q=(v.q&&VMAP[v.q])?VMAP[v.q]:null;
+  if(!q)return null;
+  if((state.branch==='army'||state.branch==='aviation')&&v.r===2&&q.r===1)return null;
+  return q;
+}
+function chainOf(id){
+  const out=[],guard=new Set();let cur=VMAP[id];
+  while(cur&&cur.k==='tt'&&!guard.has(cur.id)){guard.add(cur.id);out.push(cur.id);cur=qEff(cur);}
+  return out.reverse(); // root -> target
+}
+function collectClosure(seed,out){
+  const stack=[seed],seen=new Set();
+  while(stack.length){
+    const id=stack.pop();
+    if(seen.has(id))continue;seen.add(id);
+    const v=VMAP[id];if(!v||v.k!=='tt')continue;
+    out.add(id);
+    const q=qEff(v);if(q)stack.push(q.id);
+  }
+}
+function computeMinPlan(targetId){
+  const tv=VMAP[targetId];
+  const empty={chain:[],extras:[],ids:[],idsSet:new Set(),extraSet:new Set(),rp:0,sl:0};
+  if(!tv||tv.k!=='tt')return empty;
+  const bd=curBranch(),all=visVehicles(bd),ru=bd.rankUnlocks||{};
+  const chain=chainOf(targetId);
+  function counts(S){
+    const c={};
+    for(const id of S){const r=VMAP[id].r;c[r]=(c[r]||0)+1;}
+    return c;
+  }
+  function greedy(ban){
+    const S=new Set(chain);
+    for(let r=tv.r-1;r>=1;r--){
+      const need=+ru[r]||0;
+      if(!need)continue;
+      let guard=0;
+      while(guard++<60){
+        if((counts(S)[r]||0)>=need)break;
+        let best=null;
+        for(const v of all){
+          if(v.r!==r||v.k!=='tt'||S.has(v.id)||ban.has(v.id))continue;
+          const clo=new Set();collectClosure(v.id,clo);
+          let cost=0,ok=true,fresh=0;
+          for(const x of clo){
+            if(S.has(x))continue;
+            const vv=VMAP[x];
+            if(!vv||vv.k!=='tt'){ok=false;break;}
+            cost+=vv.rp||0;fresh++;
+          }
+          if(!ok||!fresh)continue;
+          const key=cost*100+clo.size;
+          if(!best||key<best.key||(key===best.key&&v.id<best.id))best={key:key,id:v.id,clo:clo};
+        }
+        if(!best)return null;                 // gate cannot be satisfied -> infeasible
+        for(const x of best.clo)S.add(x);
+      }
+    }
+    const ids=[...S];
+    let rp=0,sl=0;for(const id of ids){rp+=VMAP[id].rp||0;sl+=VMAP[id].sl||0;}
+    const cs=new Set(chain);
+    const extras=ids.filter(id=>!cs.has(id)).sort((a,b)=>(VMAP[a].r-VMAP[b].r)||((VMAP[a].rp||0)-(VMAP[b].rp||0))||(a<b?-1:1));
+    const extraSet=new Set(extras);
+    return {chain:chain.slice(),extras:extras,ids:ids,idsSet:S,extraSet:extraSet,rp:rp,sl:sl};
+  }
+  let best=greedy(new Set());
+  if(!best){
+    let rp=0,sl=0;for(const id of chain){rp+=VMAP[id].rp||0;sl+=VMAP[id].sl||0;}
+    return {chain:chain.slice(),extras:[],ids:chain.slice(),idsSet:new Set(chain),extraSet:new Set(),rp:rp,sl:sl};
+  }
+  // refinement: forbid each chosen extra once and refill (finds cheaper combos sharing prerequisites)
+  for(let round=0;round<2;round++){
+    let improved=false;
+    for(const e of best.extras.slice()){
+      const alt=greedy(new Set([e]));
+      if(alt&&alt.rp<best.rp){best=alt;improved=true;}
+    }
+    if(!improved)break;
+  }
+  return best;
+}
+function applyPlan(){
+  PLAN=computeMinPlan(state.target);
+  // normal selection highlights only the direct main chain; goal mode reveals the rank-gate extras too
+  PATH=PLAN?(state.goal?PLAN.ids:PLAN.chain):[];
+  PLAN_SET=new Set(PATH);
+  PLAN_EXTRA=(PLAN&&state.goal)?PLAN.extraSet:new Set();
+}
+function isInPath(id){return PLAN_SET.has(id);}
+function isExtra(id){return PLAN_EXTRA.has(id);}
+
+function selectTarget(id){
+  const bd0=curBranch();
+  let v0=VMAP[id]||bd0.vehicles.find(v=>v.id===id);
+  if(v0&&v0.k==='hidden'&&!state.showHidden){state.showHidden=true;bd0._L=null;syncHiddenSwitch();render();buildLegend();v0=VMAP[id];}
+  state.target=id;state.goal=false;
+  state.openFolder=(v0&&v0.fg)?v0.fg:null;
+  applyPlan();
+  el('empty').style.display='none';el('detail').style.display='flex';
+  state.sideOpen=true;syncSide();
+  render();renderDetail();renderPath();calc();
+  // center the target in the tree viewport; when the right drawer opens/shrinks the viewport,
+  // pan again after the slide finishes so the vehicle stays centered in the visible area
+  scrollToTarget(id,true);
+  // after the right drawer finishes sliding in, pan the tree again so the vehicle re-centers in the narrower viewport
+  setTimeout(()=>{if(state.target===id)scrollToTarget(id,true);},330);
+  setTimeout(()=>{if(state.target===id)scrollToTarget(id,true);},620);
+}
+function showEmpty(){el('empty').style.display='block';el('detail').style.display='none';PATH=[];PLAN=null;PLAN_SET=new Set();PLAN_EXTRA=new Set();state.goal=false;state.openFolder=null;state.sideOpen=false;state.customPick=false;state.customDraft=null;syncCustomUI();syncSide();}
+
+function renderDetail(){
+  const v=VMAP[state.target];if(!v)return;const kc=KIND[v.k]||KIND.tt;
+  syncCustomUI();
+  el('detail').classList.toggle('goal',!!state.goal);
+  el('dName').textContent=vehDispName(v);
+  const dSub=LANG==='zh'?(v.e&&v.e!==el('dName').textContent?v.e:''):(v.sn_en&&v.sn_en!==el('dName').textContent?v.sn_en:'');
+  el('dEn').textContent=dSub;el('dEn').style.display=dSub?'':'none';
+  const dti=el('dTypeIcon'),ti=TYPE_INFO[v.t];if(dti){if(ti){dti.src=TYPE_ICON[ti.ic];dti.title=typeName(v.t);dti.style.display='block';}else{dti.removeAttribute('src');dti.style.display='none';}}
+  const chip=el('dKind');chip.textContent=kname(v.k)+(v.mk?tr(' · 市场',' · Market'):'');chip.style.background=kc.c;
+  const br=v.br||[];
+  const stats=[
+    [tr('等级','Rank'),tr(ROMAN[v.r]+' 级',ROMAN[v.r])],[tr('BR (街机/历史/全真)','BR (AB/RB/SB)'),br.map(x=>x!=null?x.toFixed(1):'—').join(' / ')],
+  ];
+  if(v.k==='tt'){
+    stats.push([tr('研发点','Research Points'),fmtFull(v.rp)+' RP','rp'],[tr('购买银狮','Silver Lions'),slHTML(v.sl),'sl']);
+  }else if(v.k==='prem'){
+    if(v.g)stats.push([tr('金鹰','Golden Eagles'),geHTML(v.g),'ge']);
+  }else if(v.k==='pack'){
+    stats.push([tr('获取方式','Acquisition'),tr('商城礼包','Store Pack'),'pack']);
+  }else if(v.k==='sq'){
+    stats.push([tr('联队研发点','Squadron RP'),fmtFull(v.rp)+' SRP','rp'],[tr('购买银狮','Silver Lions'),slHTML(v.sl),'sl']);
+  }else if(v.k==='event'){
+    stats.push([tr('获取方式','Acquisition'),v.mk?tr('限时活动 / 市场','Event / Market'):tr('限时活动','Limited-time Event'),'pack']);
+  }else if(v.k==='mkt'){
+    stats.push([tr('获取方式','Acquisition'),tr('市场交易','Marketplace'),'pack']);
+  }else{
+    stats.push([tr('获取方式','Acquisition'),tr('隐藏 / 模式专车','Hidden / Event-mode'),'pack']);
+  }
+  if(v.m)stats.push([tr('改装件研发','Modification RP'),fmtFull(v.m)+' RP']);
+  if(v.xm)stats.push([tr('RP 倍率','RP Multiplier'),'×'+v.xm]);
+  if(v.fhead)stats.push([tr('折叠组','Folder'),tr('头车 ','Lead: ')+ (VMAP[v.fhead]?vehDispName(VMAP[v.fhead]):v.fhead)]);
+  el('dStats').innerHTML=stats.map(s=>`<div class="stat"><div class="l">${s[0]}</div><div class="v ${s[2]||''}">${s[1]}</div></div>`).join('');
+  el('wikiBtn').onclick=()=>window.open('https://wiki.warthunder.com/unit/'+v.id,'_blank');
+  el('shareBtn').onclick=()=>{
+    const url=location.origin+location.pathname+'#n='+state.nation+'&b='+state.branch+'&t='+v.id;
+    if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>toast(tr('链接已复制','Link copied'))).catch(()=>toast(url));}
+    else toast(url);
+  };
+  el('ownBtn').onclick=()=>{toggleOwn(v.id);};
+  el('ownBtn').textContent=state.owned.has(v.id)?tr('取消已研发','Unmark Researched'):tr('标记已研发','Mark Researched');
+  el('clearBtn').onclick=()=>{state.target=null;showEmpty();render();};
+  // path section only for researchable
+  const isTT=(v.k==='tt');
+  el('goalSec').style.display=isTT?'block':'none';
+  el('pathSec').style.display=isTT?'block':'none';
+  // 研发目标: from-scratch minimum RP path, highlighted & clickable in the tree
+  el('goalBar').style.display=isTT?'flex':'none';
+  if(isTT){
+    const gb=el('goalBtn');
+    gb.classList.toggle('on',!!state.goal);
+    gb.textContent=state.goal?tr('✅ 研发目标进行中 · 点击高亮载具标记已研发','✅ Goal active · Click highlighted vehicles to mark researched'):tr('🎯 设为研发目标（从头计算最少研发点）','🎯 Set as Research Goal (min RP from scratch)');
+    gb.onclick=()=>{
+      state.goal=!state.goal;applyPlan();
+      if(state.goal)toast(tr('已设为研发目标，点击左侧高亮载具可标记已研发','Research goal set; click highlighted vehicles on the left to mark researched'));
+      render();renderDetail();renderPath();calc();
+      const si=el('sideIn');if(si)si.scrollTop=0;
+    };
+    const pl=PLAN||{chain:[],extras:[],ids:[],rp:0};
+    let ownedRP=0,ownedSL=0,totSL=0;for(const id of pl.ids){const p=VMAP[id];if(p){totSL+=p.sl||0;if(state.owned.has(id)){ownedRP+=p.rp||0;ownedSL+=p.sl||0;}}}
+    const remRP=Math.max(0,(pl.rp||0)-ownedRP), remSL=totSL-ownedSL;
+    let tab='<table class="goaltab"><thead><tr><th>'+tr('项目','Item')+'</th><th>'+tr('数值','Value')+'</th></tr></thead><tbody>'
+      +'<tr><td>'+tr('主线前置','Main prerequisites')+'</td><td><b>'+pl.chain.length+'</b> '+tr('辆','veh.')+'</td></tr>'
+      +'<tr><td>'+tr('等级解锁补充','Rank unlock extras')+'</td><td><b>'+pl.extras.length+'</b> '+tr('辆','veh.')+'</td></tr>'
+      +'<tr class="tot"><td>'+tr('合计载具','Total vehicles')+'</td><td>'+pl.ids.length+' '+tr('辆','veh.')+'</td></tr>'
+      +'<tr class="tot"><td>'+tr('最少研发点','Minimum RP')+'</td><td>'+fmtFull(pl.rp)+' RP</td></tr>'
+      +'<tr><td>'+tr('全路径购买银狮','Silver Lions (full path)')+'</td><td>'+slHTML(totSL)+'</td></tr>'
+      +'<tr class="tot"><td>'+tr('剩余购买银狮','Silver Lions remaining')+'</td><td>'+slHTML(remSL)+'</td></tr>';
+    if(ownedRP>0){
+      tab+='<tr><td>'+tr('已研发扣除研发点','Researched RP deducted')+'</td><td style="color:var(--green)">-'+fmtFull(ownedRP)+' RP</td></tr>'
+        +'<tr><td>'+tr('剩余研发点','Remaining RP')+'</td><td><b>'+fmtFull(remRP)+'</b> RP</td></tr>'
+        +'<tr><td>'+tr('已研发扣除银狮','Researched SL deducted')+'</td><td style="color:var(--green)">'+slHTML(-ownedSL)+'</td></tr>';
+    }
+    tab+='</tbody></table>';
+    const note=state.goal
+      ? '<div class="goalleg"><span><i class="lgk solid"></i>'+tr('金色实框 = 主线前置','Solid gold = main prerequisite')+'</span><span><i class="lgk dash"></i>'+tr('金色虚框 = 等级解锁补充（同样计入所需研发点）','Dashed gold = rank unlock extra (also counts toward RP)')+'</span></div><div>'+tr('点击任意金色高亮载具即可标记 / 取消「已研发」。','Click any highlighted vehicle to toggle researched.')+'</div>'
+      : '<div>'+tr('当前仅高亮主线；点击上方按钮后会额外高亮等级解锁补充车（同样计入最少研发点）。最少研发点按游戏真实规则计算（含各级解锁门槛所需的最少补充载具，陆战/航空 I→II 预览级豁免）。','Only the main line is highlighted now; click the button above to also highlight rank-unlock extras. Minimum RP follows game rules (including minimum extras per rank gate; Ground/Air I→II preview exemption).')+'</div>';
+    el('goalTip').innerHTML=tab+'<div class="goaltipnote">'+note+'</div>';
+  }
+}
+function toggleOwn(id){if(state.owned.has(id))state.owned.delete(id);else state.owned.add(id);render();renderPath();renderDetail();calc();}
+function toggleOwnMany(ids,owned){for(const id of ids){if(owned)state.owned.add(id);else state.owned.delete(id);}render();renderPath();renderDetail();calc();}
+/* custom picker: user clicks vehicles on the tree to choose already-researched ones, then confirms */
+function startCustomPick(){
+  if(state.customPick)return;
+  state.customPick=true;state.customDraft=new Set(state.owned);
+  syncCustomUI();render();
+}
+function toggleDraft(id){
+  if(!state.customPick||!state.customDraft)return;
+  const ids=[id];
+  if(state.customDraft.has(id))state.customDraft.delete(id);else state.customDraft.add(id);
+  syncCustomUI();render();
+}
+function finishCustomPick(ok){
+  if(ok&&state.customDraft)state.owned=new Set(state.customDraft);
+  state.customPick=false;state.customDraft=null;
+  syncCustomUI();
+  render();
+  if(state.target&&state.owned){applyPlan();}
+  renderPath();renderDetail();calc();
+  if(ok){
+    const ids=(PLAN&&PLAN.ids)?PLAN.ids:[];
+    const inCnt=ids.filter(id=>state.owned.has(id)).length;
+    const outCnt=[...state.owned].filter(id=>!ids.includes(id)).length;
+    toast(tr('已重新计算：'+inCnt+' 辆路径内已研发载具已扣除'+(outCnt>0?'（另有 '+outCnt+' 辆不在最小路径内，不计入扣除）':''),'Recalculated: '+inCnt+' researched vehicles in path deducted'+(outCnt>0?' ('+outCnt+' outside the minimum path not deducted)':'')));
+  }
+}
+function syncCustomUI(){
+  const b=el('customBtn'),bar=el('customBar'),cnt=el('customCount');
+  if(!b||!bar)return;
+  b.classList.toggle('on',!!state.customPick);
+  b.textContent=state.customPick?tr('选择中…','Picking…'):tr('自定义','Custom');
+  b.title=tr('自己点选已研发过的载具，确认后计算剩余研发点','Click vehicles to mark researched, then confirm to recalculate');
+  bar.classList.toggle('show',!!state.customPick);
+  const nSel=state.customDraft?state.customDraft.size:state.owned.size;
+  const cbt=el('customBarTxt');
+  if(cbt)cbt.innerHTML=tr('自定义已研发：点击左侧科技树上的载具可勾选 / 取消已研发（当前已选 ','Custom researched: click vehicles on the tree to toggle researched (selected: ')+'<b id="customCount">'+nSel+'</b>'+tr(' 辆），选好后点「确认」进行计算。','), then click Confirm to recalculate.');
+}
+
+function renderPath(){
+  const v=VMAP[state.target];if(!v||v.k!=='tt'||!PLAN)return;
+  const list=el('pathList');const keepTop=list.scrollTop;list.innerHTML='';
+  const pl=PLAN;
+  let rp=0,sl=0,ownedRP=0,mainRP=0,extraRP=0,totSL=0,slOwned=0;
+  for(const id of pl.chain)mainRP+=VMAP[id]?VMAP[id].rp||0:0;
+  for(const id of pl.extras)extraRP+=VMAP[id]?VMAP[id].rp||0:0;
+  const total=pl.rp;
+  const rows=pl.chain.map(id=>({id:id,extra:false})).concat(pl.extras.map(id=>({id:id,extra:true})));
+  // ---- group by rank (I / II / III ...): collapsible header + whole-rank researched checkbox ----
+  const byRank=new Map();
+  for(const row of rows){const p=VMAP[row.id];if(!p)continue;const r=p.r;if(!byRank.has(r))byRank.set(r,[]);byRank.get(r).push(row);}
+  const ranks=[...byRank.keys()].sort((a,b)=>a-b);
+  if(!state._pathExpanded)state._pathExpanded=new Set();
+  let idx=0;
+  for(const r of ranks){
+    const items=byRank.get(r);
+    const ids=items.map(x=>x.id);
+    const ownedCnt=ids.filter(id=>state.owned.has(id)).length;
+    const allOwned=ownedCnt===ids.length&&ids.length>0, someOwned=ownedCnt>0;
+    let rankRP=0;for(const id of ids)rankRP+=VMAP[id].rp||0;
+    const expanded=state._pathExpanded.has(r);
+    const head=document.createElement('div');
+    head.className='phead'+(expanded?'':' closed');
+    head.title=tr('点击折叠 / 展开 '+ROMAN[r]+' 级；勾选可把该等级全部标记为已研发','Click to collapse / expand Rank '+ROMAN[r]+'; checkbox marks the whole rank researched');
+    head.innerHTML='<span class="caret">▾</span><span class="rnum">'+ROMAN[r]+'</span>'
+      +'<input type="checkbox" title="'+tr('该等级全部标记为已研发','Mark all in this rank researched')+'">'
+      +'<span class="pinfo">'+items.length+' '+tr('辆','veh.')+(someOwned&&!allOwned?tr(' · 已研发 ',' · owned ')+ownedCnt:'')+'</span>'
+      +'<span class="prp">'+fmt(rankRP)+'</span>';
+    const cb=head.querySelector('input');
+    cb.checked=allOwned;cb.indeterminate=!allOwned&&someOwned;
+    cb.onclick=e=>e.stopPropagation();
+    cb.onchange=()=>toggleOwnMany(ids,!allOwned);
+    head.onclick=()=>{if(state._pathExpanded.has(r))state._pathExpanded.delete(r);else state._pathExpanded.add(r);renderPath();};
+    list.appendChild(head);
+    const body=document.createElement('div');body.className='pbody'+(expanded?'':' closed');
+    for(const row of items){
+      const id=row.id,p=VMAP[id];
+      const owned=state.owned.has(id);
+      totSL+=p.sl||0;
+      if(owned){ownedRP+=p.rp||0;slOwned+=p.sl||0;}else{rp+=p.rp||0;sl+=p.sl||0;}
+      idx++;
+      const d=document.createElement('div');d.className='pitem'+(owned?' done':'')+(id===state.target?' tgt':'');
+      d.innerHTML=`<span class="idx">${idx}</span><input type="checkbox" ${owned?'checked':''} title="${tr('已研发','Researched')}"><span class="pn">${row.extra?'<span class="extag">'+tr('解锁','Gate')+'</span>':''}${vehDispName(p)}</span><span class="prp">${fmt(p.rp)}</span>`;
+      d.querySelector('input').onchange=()=>toggleOwn(id);
+      d.querySelector('.pn').onclick=()=>selectTarget(id);
+      body.appendChild(d);
+    }
+    list.appendChild(body);
+  }
+  list.scrollTop=keepTop;
+  el('pathTag').textContent=pl.ids.length+tr(' 辆',' vehicles');
+  el('sumTotal').innerHTML=fmtFull(total)+' RP';
+  el('sumOwned').innerHTML=ownedRP?'-'+fmtFull(ownedRP)+' RP':'0 RP';
+  el('sumRP').innerHTML=fmtFull(rp)+' RP';
+  el('sumSL').innerHTML=slHTML(sl);
+  el('sumSLAll').innerHTML=slHTML(totSL);
+  el('sumSLOwn').innerHTML=slOwned?slHTML(-slOwned):slHTML(0);
+  const note=el('planNote');
+  if(note){
+    const ru=(curBranch().rankUnlocks)||{};
+    const gates=[];
+    for(let r=1;r<v.r;r++){const k=+ru[r]||0;if(k)gates.push(tr(ROMAN[r]+'级 '+k+' 辆','Rank '+ROMAN[r]+': '+k));}
+    note.innerHTML=tr('构成：主线 <b>'+pl.chain.length+'</b> 辆（'+fmtFull(mainRP)+' RP）+ 等级解锁补充 <b>'+pl.extras.length+'</b> 辆（'+fmtFull(extraRP)+' RP）',
+                     'Composition: main line <b>'+pl.chain.length+'</b> vehicles ('+fmtFull(mainRP)+' RP) + rank unlock extras <b>'+pl.extras.length+'</b> vehicles ('+fmtFull(extraRP)+' RP)')
+      +'<br>'+(gates.length?tr('解锁门槛：','Rank gates: ')+gates.join(' → ')+tr('（须研发并购买；折叠组与已拥有的金币/活动/联队车也计入）',' (must be researched & purchased; folders and owned premium/event/squadron vehicles also count)'):tr('解锁门槛：目标位于最低等级，无解锁门槛','Rank gates: target is at the lowest rank, no gate'))
+      +'<br>'+tr('陆战/航空 I 级为预览级，与 II 级无强制连线；折叠组仅头车推动主线，其余车 RP 已按 -50% 计。','Ground/Air Rank I is preview-only with no forced link to Rank II; only the folder lead advances the main line, others already have -50% RP.');
+  }
+  state._pathRP=rp;state._pathSL=sl;state._pathTotal=total;state._pathOwned=ownedRP;state._plan=pl;state._pathTotalSL=totSL;state._pathOwnedSL=slOwned;
+}
+
+function rankEff(targetRank,playRank){
+  if(!playRank)return 1;const d=targetRank-playRank;
+  if(d>=0){return d<=1?1:d===2?0.4:d===3?0.3:0.2;}
+  else{const a=-d;return a===1?0.9:a===2?0.3:a===3?0.1:0.05;}
+}
+function calc(){
+  const v=VMAP[state.target];const res=el('calcResult');
+  if(!v){res.innerHTML='';return;}
+  const totalRP=state._pathRP||0;
+  const base=+el('cBase').value||0;
+  const mul=+el('cMul').value||1;
+  const prem=el('cPrem').checked?1:0;
+  const boost=(+el('cBoost').value||0)/100;
+  const playRank=+el('cPlayRank').value||0;
+  let eff=1;const effSel=el('cEff').value;
+  if(effSel==='auto')eff=rankEff(v.r,playRank);else eff=+effSel;
+  // connection bonus: played vehicle is direct predecessor
+  let conn=1;
+  if(el('cConn').checked&&playRank&&v.q){const p=VMAP[v.q];if(p&&p.r===playRank){conn=el('cMode').value==='ab'?1.3:1.1;eff=1;}}
+  const perBattle=base*mul*(1+prem+boost)*eff*conn;
+  const battles=perBattle>0?Math.ceil(totalRP/perBattle):0;
+  const perDay=+el('cPerDay').value||1;
+  const days=battles>0?Math.ceil(battles/perDay):0;
+  let html='';
+  if(v.k==='tt'){
+    html=`<div class="big">${fmtFull(totalRP)} <small>${tr('RP 待研发','RP remaining')}</small></div>`;
+    const tot=state._pathTotal||0;
+    const pl=PLAN||{chain:[],extras:[],ids:[]};
+    html+=`<div class="sub">${state.goal?tr('🎯 <b>研发目标模式</b>：点击左侧高亮载具标记已研发<br>','🎯 <b>Research goal mode</b>: click highlighted vehicles on the left to mark researched<br>'):''}${tr('从头开始最少研发点','Minimum RP from scratch')} <b>${fmtFull(tot)}</b> RP (${tr('主线','main')} ${pl.chain.length} + ${tr('解锁补充','extras')} ${pl.extras.length}, ${tr('共','total')} ${pl.ids.length} ${tr('辆','vehicles')})${state._pathOwned?`<br>${tr('已研发扣除','Researched deducted')} <b style="color:#57ab5a">${fmtFull(state._pathOwned)}</b> RP, ${tr('剩余','remaining')} <b>${fmtFull(totalRP)}</b> RP`:''}<br>
+      ${tr('每场有效研发点','Effective RP per battle')} <b>${fmtFull(Math.round(perBattle))}</b> RP<br>
+      ${tr('约需 ','Approx. ')}<b>${fmtFull(battles)}</b>${tr(' 场 · 按每日 '+perDay+' 场约 <b>'+days+'</b> 天',' battles · at '+perDay+'/day ≈ <b>'+days+'</b> days')}<br>
+      ${tr('等级效率','Rank efficiency')} <b>${Math.round(eff*100)}%</b>${conn>1?` · ${tr('连线加成','Link bonus')} <b>${Math.round(conn*100)}%</b>`:''}${prem?tr(' · 高级账号 <b>+100%</b>',' · Premium <b>+100%</b>'):''}</div>`;
+    // Silver Lions (SL) calculation for purchasing the remaining vehicles in the plan
+    const slTot=state._pathTotalSL!=null?state._pathTotalSL:((PLAN&&PLAN.sl)||0);
+    const slOwn=state._pathOwnedSL||0;
+    const slRem=state._pathSL!=null?state._pathSL:slTot;
+    const slBase=+el('cSLBase').value||0;
+    const slBoost=(+el('cSLBoost').value||0)/100;
+    const slPer=slBase*(1+slBoost);
+    const slBattles=slPer>0?Math.ceil(slRem/slPer):0;
+    const slDays=slBattles>0?Math.ceil(slBattles/perDay):0;
+    const bothB=Math.max(battles,slBattles), bothD=Math.max(days,slDays);
+    html+=`<table class="goaltab" style="margin-top:9px"><thead><tr><th>${SL_SVG} ${tr('银狮项目','Silver Lions')}</th><th>${tr('数值','Value')}</th></tr></thead><tbody>
+      <tr><td>${tr('全路径购买银狮','Silver Lions (full path)')}</td><td>${slHTML(slTot)}</td></tr>
+      <tr><td>${tr('已研发扣除银狮','Researched SL deducted')}</td><td style="color:#2e9e46">${slHTML(-slOwn)}</td></tr>
+      <tr class="tot"><td>${tr('剩余需购银狮','Silver Lions remaining')}</td><td>${slHTML(slRem)}</td></tr>
+      <tr><td>${tr('场均银狮收益','Silver Lions per battle')}</td><td>${slHTML(Math.round(slPer))}</td></tr>
+      <tr><td>${tr('赚银狮所需场次','Battles to earn SL')}</td><td>${tr('约','Approx. ')}<b>${fmtFull(slBattles)}</b> ${tr('场','battles')}</td></tr>
+      <tr><td>${tr('赚银狮所需时间','Time to earn SL')}</td><td>${tr('约','Approx. ')}${slDays} ${tr('天（每日 ','days (at ')}${perDay}${tr(' 场）',' battles/day)')}</td></tr>
+      <tr><td>${tr('研发与打银狮同时','Both RP & SL together')}</td><td>${tr('约','Approx. ')}${fmtFull(bothB)} ${tr('场 / ','battles / ')}${bothD} ${tr('天','days')}</td></tr>
+    </tbody></table>
+    <div class="sub" style="margin-top:4px">${tr('银狮按「购买剩余载具」的售价计算（已研发的车不再扣购车银狮），不含乘员培训与改装件费用；场均收益可在上方修改。','Silver Lions are calculated from the purchase price of remaining vehicles (already-researched vehicles are deducted); crew training and modification costs are not included. Earnings per battle can be edited above.')}</div>`;
+  }else if(v.k==='prem'){
+    html=`<div class="big" style="display:flex;align-items:center;justify-content:center;gap:8px">${GE_SVG}<span style="font-size:26px">${fmtFull(v.g)}</span><small>${tr('金鹰 · 无需研发点','GE · no research')}</small></div>
+      <div class="sub">${tr('金币车无需研发，直接用金鹰购买：','Premium vehicles need no research and can be bought directly with Golden Eagles:')}<br><b>${geHTML(v.g)}</b><br>${tr('驾驶它研发其他载具可享更高 RP 收益与全等级效率（RP 倍率 ×'+ (v.xm||1) +'）。','Using it to research other vehicles gives higher RP rewards and better rank efficiency (RP multiplier ×'+(v.xm||1)+').')}</div>`;
+  }else if(v.k==='pack'){
+    html=`<div class="big">${tr('商城礼包','Store Pack')} <small>${tr('无需研发点','no research')}</small></div>
+      <div class="sub">${tr('礼包车无需研发，通过<b>商城礼包</b>购买（真实货币，不能用金鹰购买）。','Pack vehicles need no research and are bought via <b>store packs</b> (real money, cannot be bought with Golden Eagles).')}<br>${tr('驾驶它研发其他载具可享更高 RP 收益与全等级效率（RP 倍率 ×'+(v.xm||1)+'）。','Using it to research other vehicles gives higher RP rewards and better rank efficiency (RP multiplier ×'+(v.xm||1)+').')}</div>`;
+  }else if(v.k==='sq'){
+    html=`<div class="big">${fmtFull(v.rp)} <small>SRP ${tr('联队研发点','Squadron RP')}</small></div>
+      <div class="sub">${tr('联队车使用联队研发点（SRP）解锁，需 ','Squadron vehicles unlock with Squadron RP: need ')}<b>${fmtFull(v.rp)} SRP</b>${tr('，通过联队活跃积累；无需常规研发点。',' earned through squadron activity; no regular RP needed.')}</div>`;
+  }else if(v.k==='event'){
+    html=`<div class="big">${tr('无需研发点','No research required')} <small>${tr('活动载具','Event vehicle')}</small></div>
+      <div class="sub">${tr('活动车通过限时活动','Event vehicles are obtained through limited-time events')}${v.mk?tr('或市场交易',' or marketplace'):''}${tr('获取，无法常规研发。',' and cannot be researched normally.')}</div>`;
+  }else if(v.k==='mkt'){
+    html=`<div class="big">${tr('无需研发点','No research required')} <small>${tr('市场载具','Market vehicle')}</small></div>
+      <div class="sub">${tr('市场车通过市场交易获取，无法常规研发。','Market vehicles are obtained on the marketplace and cannot be researched normally.')}</div>`;
+  }else{
+    html=`<div class="big">${tr('无需研发点','No research required')} <small>${tr('隐藏载具','Hidden vehicle')}</small></div>
+      <div class="sub">${tr('隐藏/遗留/模式专车，不在常规科技树中研发。','Hidden / legacy / event-mode vehicle; not researched in the regular tech tree.')}</div>`;
+  }
+  res.innerHTML=html;
+  // ge info
+  if(v.k==='tt'){
+    const ge=Math.ceil(totalRP/45);
+    el('geInfo').innerHTML=tr(`若用可转换研发点（CRP）加速：<br>1 ${tr('金鹰','GE')} = 45 研发点，补齐 <b>${fmtFull(totalRP)}</b> RP 约需 ${geHTML(ge)}（需已有等额 CRP）。`,`Convertible RP (CRP) boost:<br>1 GE = 45 RP. Covering <b>${fmtFull(totalRP)}</b> RP costs about ${geHTML(ge)} (requires equal convertible RP).`);
+  }else{
+    el('geInfo').innerHTML=tr('非可研发载具无需研发点，无需使用可转换研发点（CRP）。','This vehicle does not require research, so convertible research points (CRP) are not needed.');
+  }
+}
+
+function applyZoom(){el('treeInner').style.zoom=state.zoom;el('zval').textContent=Math.round(state.zoom*100)+'%';}
+function centerTreeH(){const tw=el('treeScroll');if(!tw)return;tw.scrollLeft=Math.max(0,(tw.scrollWidth-tw.clientWidth)/2);}
+function animateScroll(tw,toL,toT,dur){
+  if(tw._panTimer){cancelAnimationFrame(tw._panTimer);tw._panTimer=null;}
+  const fromL=tw.scrollLeft,fromT=tw.scrollTop;
+  const t0=performance.now(), D=dur||260;
+  const step=now=>{
+    const k=Math.min(1,(now-t0)/D), e=1-Math.pow(1-k,3);
+    tw.scrollLeft=fromL+(toL-fromL)*e;
+    tw.scrollTop=fromT+(toT-fromT)*e;
+    if(k<1)tw._panTimer=requestAnimationFrame(step);
+    else{tw.scrollLeft=toL;tw.scrollTop=toT;tw._panTimer=null;}
+  };
+  tw._panTimer=requestAnimationFrame(step);
+}
+function scrollToTarget(id,smooth){
+  const L=curBranch()._L;if(!L)return;
+  const card=(L.cardOf[id])||id;
+  const pos=L.disp[card]||(VMAP[card]?{lx:VMAP[card].x*CELLW,ly:VMAP[card].y*CELLH,w:NW,h:NH}:null);
+  if(!pos)return;
+  const tw=el('treeScroll');
+  const pw=pos.w||NW,ph=pos.h||NH,px=pos.lx!=null?pos.lx:pos.x*CELLW,py=pos.ly!=null?pos.ly:pos.y*CELLH;
+  const tx=(150+px+pw/2)*state.zoom, ty=(20+py+ph/2)*state.zoom;
+  const maxL=Math.max(0,tw.scrollWidth-tw.clientWidth), maxT=Math.max(0,tw.scrollHeight-tw.clientHeight);
+  const toL=Math.min(maxL,Math.max(0,tx-tw.clientWidth/2));
+  const toT=Math.min(maxT,Math.max(0,ty-tw.clientHeight/2));
+  if(smooth)animateScroll(tw,toL,toT,280);
+  else{tw.scrollLeft=toL;tw.scrollTop=toT;}
+}
+function setZoom(z){state.zoom=Math.max(0.3,Math.min(2,z));applyZoom();}
+el('zin').onclick=()=>setZoom(state.zoom+0.1);
+el('zout').onclick=()=>setZoom(state.zoom-0.1);
+el('zfit').onclick=()=>{const bd=curBranch();const L=buildLayout(bd);const tw=el('treeScroll');const w=L.innerW||L.totalW*CELLW+50;setZoom((tw.clientWidth-40)/w);centerTreeH();};
+// keep normal wheel scrolling fully passive (no main-thread wait); only Ctrl+wheel zooms,
+// and that non-passive listener exists only while Ctrl is actually held
+(function(){
+  const tw=el('treeScroll');
+  const zoomWheel=e=>{if(e.ctrlKey){e.preventDefault();setZoom(state.zoom+(e.deltaY<0?0.1:-0.1));}};
+  let ctrl=false,tmr=0;
+  const setCtrl=v=>{if(v===ctrl)return;ctrl=v;if(v)tw.addEventListener('wheel',zoomWheel,{passive:false});else tw.removeEventListener('wheel',zoomWheel);};
+  window.addEventListener('keydown',e=>{if(e.key==='Control')setCtrl(true);},{passive:true});
+  window.addEventListener('keyup',e=>{if(e.key==='Control')setCtrl(false);},{passive:true});
+  window.addEventListener('blur',()=>setCtrl(false));
+  // trackpad pinch sends ctrlKey without keydown: enable briefly, then get back to passive
+  tw.addEventListener('wheel',e=>{if(e.ctrlKey&&!ctrl){setCtrl(true);clearTimeout(tmr);tmr=setTimeout(()=>setCtrl(false),350);}},{passive:true});
+})();
+
+// while the tree is moving, ignore hover styling on cards (avoids constant repaint/transition)
+(function(){
+  const tw=el('treeScroll');let t=0;
+  tw.addEventListener('scroll',()=>{
+    if(!tw.classList.contains('scrolling'))tw.classList.add('scrolling');
+    clearTimeout(t);t=setTimeout(()=>tw.classList.remove('scrolling'),110);
+  },{passive:true});
+})();
+
+// drag the research tree with the mouse / finger to pan around (click still selects a vehicle if you don't move)
+(function(){
+  const tw=el('treeScroll');
+  let st=null, suppressClick=false;
+  tw.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(e.target.closest&&e.target.closest('#zoom,#hint'))return;
+    if(tw._panTimer){cancelAnimationFrame(tw._panTimer);tw._panTimer=null;}
+    st={id:e.pointerId,x:e.clientX,y:e.clientY,sl:tw.scrollLeft,st:tw.scrollTop,moved:false};
+  });
+  window.addEventListener('pointermove',e=>{
+    if(!st||e.pointerId!==st.id)return;
+    const dx=e.clientX-st.x, dy=e.clientY-st.y;
+    if(!st.moved){
+      if(Math.hypot(dx,dy)<5)return;
+      st.moved=true;tw.classList.add('dragging');
+    }
+    tw.scrollLeft=st.sl-dx;tw.scrollTop=st.st-dy;
+    if(e.cancelable)e.preventDefault();
+  },{passive:false});
+  const end=e=>{
+    if(!st||(e.pointerId!==undefined&&e.pointerId!==st.id))return;
+    if(st.moved){suppressClick=true;setTimeout(()=>{suppressClick=false;},0);}
+    st=null;tw.classList.remove('dragging');
+  };
+  window.addEventListener('pointerup',end);
+  window.addEventListener('pointercancel',end);
+  // swallow the click that follows a drag so cards are not selected accidentally
+  tw.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false;}},true);
+  tw.addEventListener('dragstart',e=>e.preventDefault());
+})();
+
+// hidden-vehicle switch (top-right)
+function syncHiddenSwitch(){
+  const t=el('hidToggle');if(t)t.checked=!!state.showHidden;
+  const st=el('hidState');if(st)st.textContent=state.showHidden?tr('是','Yes'):tr('否','No');
+}
+function setShowHidden(on){
+  if(state.showHidden===on)return;
+  state.showHidden=!!on;
+  // hide the currently selected hidden vehicle when switching off
+  if(!state.showHidden){
+    const bd=curBranch();
+    if(state.target&&(bd.vehicles.find(v=>v.id===state.target)||{}).k==='hidden'){
+      state.target=null;showEmpty();
+    }
+    // drop any open folder that only existed for a hidden group (hidden vehicles are never foldered, kept for safety)
+    state.openFolder=null;
+  }
+  const tw=el('treeScroll'),sl=tw?tw.scrollLeft:0,st=tw?tw.scrollTop:0;
+  curBranch()._L=null;
+  syncHiddenSwitch();
+  render();
+  buildLegend();
+  if(tw){tw.scrollLeft=sl;tw.scrollTop=st;}   // keep the two special columns stationary; hidden appear to their right
+  const s=el('search');
+  if(s&&s.value.trim())s.dispatchEvent(new Event('input'));
+}
+if(el('hidToggle'))el('hidToggle').addEventListener('change',e=>{setShowHidden(e.target.checked);toast(state.showHidden?tr('已显示隐藏载具（遗留 / 测试 / 模式专车等）','Hidden vehicles shown (legacy / test / event-mode vehicles)'):tr('已隐藏隐藏载具','Hidden vehicles hidden'));});
+if(el('customBtn'))el('customBtn').onclick=e=>{e.stopPropagation();if(state.customPick){toast(tr('正在选择中，点「确认」生效或「取消」退出','Selecting: click Confirm to apply or Cancel to exit'));}else startCustomPick();};
+if(el('langSelect'))el('langSelect').addEventListener('change',e=>{setLang(e.target.value,true);});
+if(el('customOk'))el('customOk').onclick=e=>{e.stopPropagation();finishCustomPick(true);};
+if(el('customCancel'))el('customCancel').onclick=e=>{e.stopPropagation();finishCustomPick(false);};
+
+// search
+const sInput=el('search'),sRes=el('searchResults');
+sInput.addEventListener('input',()=>{
+  const q=sInput.value.trim().toLowerCase();
+  if(!q){sRes.style.display='none';return;}
+  const pool=state.showHidden?NINDEX:NINDEX.filter(v=>v.k!=='hidden');
+  const hits=pool.filter(v=>(v.n&&v.n.toLowerCase().includes(q))||(v.sn&&v.sn.toLowerCase().includes(q))||(v.sne&&v.sne.toLowerCase().includes(q))||(v.e&&v.e.toLowerCase().includes(q))||v.idl.includes(q)).slice(0,40);
+  sRes.innerHTML=hits.map(h=>`<div class="sr" data-id="${h.id}" data-n="${h.nat}" data-b="${h.br}">${LANG==='zh'?(h.sn||h.n):(h.e||h.sne||h.n)} <small>${natName(h.nat)} · ${brShort(h.br)} · ${tr(ROMAN[h.r]+'级','Rank '+ROMAN[h.r])} · ${kname(h.k)}</small></div>`).join('')||`<div class="sr">${tr('无结果','No results')}</div>`;
+  sRes.style.display='block';
+  sRes.querySelectorAll('.sr[data-id]').forEach(d=>d.onclick=()=>{
+    state.nation=d.dataset.n;state.branch=d.dataset.b;buildNations();buildBranches();render();
+    selectTarget(d.dataset.id);sRes.style.display='none';sInput.value='';
+  });
+});
+document.addEventListener('click',e=>{if(!el('searchWrap').contains(e.target))sRes.style.display='none';});
+// clicking anywhere outside the folder card / popup closes the open folder
+document.addEventListener('click',e=>{
+  if(!state.openFolder)return;
+  const t=e.target;
+  if(t&&t.closest&&(t.closest('#folderPop')||t.closest('.node.folder')||t.closest('#side')||t.closest('#zoom')||t.closest('#top')||t.closest('#bar')))return;
+  state.openFolder=null;document.querySelectorAll('.folderPop').forEach(x=>x.remove());render();
+});
+
+// calc inputs
+['cBase','cMul','cBoost','cPlayRank','cPerDay','cSLBase','cSLBoost'].forEach(id=>el(id).addEventListener('input',calc));
+['cPrem','cConn'].forEach(id=>el(id).addEventListener('change',calc));
+['cEff','cMode'].forEach(id=>el(id).addEventListener('change',calc));
+el('geBtn').onclick=()=>{const g=el('geInfo');g.style.display=g.style.display==='none'?'block':'none';calc();};
+
+// rules & about (bilingual)
+const RULES_ZH=`
+<h4>1. 研发点（RP）基础</h4>
+<ul><li>战斗获得研发点，投入当前选中的研发目标；<span class="hl">只有同国家、同分支</span>的载具战斗才计入该目标。</li>
+<li>研发完成后需用<span class="hl">银狮购买</span>并训练乘员才能使用，购买后解锁线上下一个载具。</li></ul>
+<h4>2. 科技树连线与折叠组</h4>
+<ul><li>每辆载具需先研发其<span class="hl">前置载具</span>（箭头相连）才能研发。</li>
+<li>研发下一辆之前，上一辆必须已经<span class="hl">研发并购买</span>（箭头连线）。</li>
+<li><span class="hl">折叠组</span>内只需研发头车即可推进主线，组内其余载具研发点减半（-50%，已体现在数值中），可选研发但也计入等级解锁数量。</li>
+<li>陆战/航空的 <span class="hl">I 级为预览级</span>：与 II 级之间无强制连线，研发 II 级不需要先研发 I 级车（I 级车仍可作为解锁数量）。</li></ul>
+<h4>3. 等级解锁门槛</h4>
+<ul><li>解锁更高一级需先<span class="hl">研发并购买</span>指定数量的上一级载具（见科技树左侧标注，通常 I–IV 级需 6 辆、V 级起 5 辆、顶级前一档 3 辆）。</li>
+<li>折叠组车、已拥有的<span class="hl">金币 / 礼包 / 活动 / 联队车</span>同样计入该数量。</li>
+<li>本工具算的「从头开始最少研发点」= 主线前置链 + 满足各级门槛所需的<span class="hl">最便宜可研发补充车</span>（纯研发路线，不假设你购买金币/活动车）；已拥有的车可在清单里勾选「已研发」扣除。</li></ul>
+<h4>4. 等级研发效率</h4>
+<table><tr><th>等级差</th><th>低级研高级</th><th>高级研低级</th></tr>
+<tr><td>0 / +1</td><td>无惩罚</td><td>0级无惩罚 / -10%</td></tr>
+<tr><td>+2</td><td>-60%</td><td>-70%</td></tr>
+<tr><td>+3</td><td>-70%</td><td>-90%</td></tr>
+<tr><td>≥+4</td><td>-80%</td><td>-95%</td></tr></table>
+<ul><li>金币车研发<span class="hl">低于自身等级</span>的载具无惩罚，且可高效研发高一级。</li></ul>
+<h4>5. 前置连线加成</h4>
+<ul><li>用目标的<span class="hl">直接前置载具</span>战斗：街机 +30%、历史/全真 +10%，并覆盖等级差惩罚。</li></ul>
+<h4>6. 加成叠加</h4>
+<ul><li>高级账号 <span class="hl">+100% RP</span>；护身符（Talisman）对该车 +100% RP；RP 加成卡按百分比相加（非相乘）。</li>
+<li>公式：每场有效 RP = 基础 × 载具倍率 × (1 + 高级账号 + 加成卡) × 等级效率 × 连线加成。</li></ul>
+<h4>7. 金鹰与可转换研发点</h4>
+<ul><li>1 金鹰 = 45 可转换研发点（CRP），可加速任意载具研发。</li>
+<li>金币车直接用金鹰购买，无需研发。</li>
+<li>礼包车通过商城礼包（真实货币）购买，不能用金鹰购买；同样无需研发。</li></ul>
+<h4>8. 顶级载具研发加成</h4>
+<ul><li>拥有某国顶级车后，每日前 5 场驾驶其他同级分支载具研发 VII 级及以上目标享 +100% 加成（GMT 0 点重置）。</li></ul>`;
+const RULES_EN=`
+<h4>1. Research Points (RP) Basics</h4>
+<ul><li>RP earned in battle goes to the currently selected research target; <span class="hl">only vehicles of the same nation and branch</span> count.</li>
+<li>After research is complete, you must <span class="hl">purchase the vehicle with Silver Lions</span> and train a crew before using it; purchasing unlocks the next vehicle in the line.</li></ul>
+<h4>2. Tech Tree Links &amp; Folders</h4>
+<ul><li>A vehicle's <span class="hl">prerequisite vehicle</span> (connected by arrows) must be researched first.</li>
+<li>Before researching the next vehicle, the previous one must be <span class="hl">researched and purchased</span>.</li>
+<li>In a <span class="hl">folder</span>, only the lead vehicle is needed to advance the main line; other vehicles in the folder have -50% RP cost (already reflected in values) and still count toward rank unlock totals.</li>
+<li>For Ground / Aviation, <span class="hl">Rank I is preview-only</span>: there is no forced link between Rank I and Rank II (Rank I vehicles still count toward unlock totals).</li></ul>
+<h4>3. Rank Unlock Gates</h4>
+<ul><li>Unlocking a higher rank requires researching and purchasing a set number of vehicles from the previous rank (shown on the left of the tree, typically 6 for Ranks I–IV, 5 from Rank V, 3 before top rank).</li>
+<li>Folder vehicles and owned <span class="hl">premium / pack / event / squadron</span> vehicles also count toward this number.</li>
+<li>The tool's "minimum RP from scratch" = prerequisite chain + <span class="hl">cheapest researchable extras</span> satisfying each rank gate (pure research route, no premium/event vehicles assumed). Tick vehicles as "researched" to deduct their RP.</li></ul>
+<h4>4. Rank Research Efficiency</h4>
+<table><tr><th>Rank diff</th><th>Low researching High</th><th>High researching Low</th></tr>
+<tr><td>0 / +1</td><td>No penalty</td><td>0: none / -10%</td></tr>
+<tr><td>+2</td><td>-60%</td><td>-70%</td></tr>
+<tr><td>+3</td><td>-70%</td><td>-90%</td></tr>
+<tr><td>≥+4</td><td>-80%</td><td>-95%</td></tr></table>
+<ul><li>Premium vehicles suffer no penalty researching vehicles of a <span class="hl">lower rank</span>, and efficiently research one rank above.</li></ul>
+<h4>5. Direct Predecessor Bonus</h4>
+<ul><li>Fighting with the target's <span class="hl">direct predecessor</span>: Arcade +30%, RB/SB +10%, and overrides rank-difference penalties.</li></ul>
+<h4>6. Stacking Bonuses</h4>
+<ul><li>Premium account <span class="hl">+100% RP</span>; Talisman +100% RP on that vehicle; RP boosters add by percentage (not multiply).</li>
+<li>Formula: effective RP per battle = base × vehicle multiplier × (1 + premium + boosters) × rank efficiency × link bonus.</li></ul>
+<h4>7. Golden Eagles &amp; Convertible RP</h4>
+<ul><li>1 Golden Eagle = 45 Convertible RP (CRP), which can boost research of any vehicle.</li>
+<li>Premium vehicles are bought directly with Golden Eagles, no research needed.</li>
+<li>Pack vehicles are bought via store packs (real money), not Golden Eagles; also no research needed.</li></ul>
+<h4>8. Top-Rank Vehicle Research Bonus</h4>
+<ul><li>After owning a top-rank vehicle of a nation, the first 5 battles each day with other same-branch vehicles researching Rank VII+ targets get +100% bonus (resets at 00:00 GMT).</li></ul>`;
+function renderRulesAbout(){
+  if(el('rulesBody'))el('rulesBody').innerHTML=tr(RULES_ZH,RULES_EN);
+  if(el('aboutBody'))el('aboutBody').innerHTML=tr(
+    `数据版本 <span class="hl">${DATA.meta.version}</span>，共收录 <span class="hl">${DATA.meta.total}</span> 辆载具（含可研发、金币、礼包、联队、活动、市场与隐藏载具）。<br>来源：${DATA.meta.sources.join('、')}。<br>研发点/银狮/金鹰数值随版本更新可能变动，请以游戏内为准。生成于 ${DATA.meta.generated}。`,
+    `Data version <span class="hl">${DATA.meta.version}</span>, with <span class="hl">${DATA.meta.total}</span> vehicles included (researchable, premium, pack, squadron, event, market and hidden).<br>Sources: ${DATA.meta.sources.join(', ')}.<br>RP / Silver Lions / Golden Eagles values may change with game updates; please refer to the in-game values. Generated on ${DATA.meta.generated}.`);
+  if(el('verBadge'))el('verBadge').textContent=DATA.meta.version+' · '+DATA.meta.total+' '+tr('辆','vehicles');
+}
+renderRulesAbout();
+el('rulesBtn').onclick=()=>{const s=el('rulesSec');s.style.display=s.style.display==='none'?'block':'none';if(s.style.display==='block')s.scrollIntoView({behavior:'smooth'});};
+
+// background portrait uploader
+el('figBtn').onclick=openFigModal;
+el('figClose').onclick=closeFigModal;
+el('figModal').addEventListener('click',e=>{if(e.target===el('figModal'))closeFigModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('figModal')&&!el('figModal').hidden)closeFigModal();});
+
+// drawer buttons
+el('sideClose').onclick=()=>{state.sideOpen=false;syncSide();};
+el('sideOpen').onclick=()=>{state.sideOpen=true;syncSide();};
+
+// init
+if(el('langSelect'))el('langSelect').value=LANG;
+applyStaticI18n();
+renderRulesAbout();
+syncSide();syncHiddenSwitch();
+buildNations();pickBranch();buildBranches();buildLegend();render();
+figLoadAll().then(m=>{Object.assign(FIGCACHE,m);updateBanner();});
+window.addEventListener('resize',()=>layoutStrip());
+if(!/[#&]t=/.test(location.hash))centerTreeH();
+// deep link: #n=usa&b=army&t=us_m1_abrams
+(function(){
+  const h=new URLSearchParams(location.hash.replace(/^#/,''));
+  let changed=false;
+  if(h.get('n')&&DATA.nations[h.get('n')]){state.nation=h.get('n');changed=true;}
+  pickBranch();
+  if(h.get('b')&&availBranches().includes(h.get('b'))){state.branch=h.get('b');changed=true;}
+  const tId=h.get('t');
+  if(tId){const tv=curBranch().vehicles.find(v=>v.id===tId);if(tv&&tv.k==='hidden'&&!state.showHidden){state.showHidden=true;curBranch()._L=null;syncHiddenSwitch();buildLegend();}}
+  if(changed||state.showHidden){buildNations();buildBranches();render();if(!tId)centerTreeH();}
+  if(tId&&VMAP[tId])selectTarget(tId);
+})();
+</script>
+</body>
+</html>
