@@ -29,6 +29,26 @@ button{font-family:inherit;cursor:pointer}
 #top .logo{font-size:18px;font-weight:800;letter-spacing:.5px;white-space:nowrap;color:#17212e}
 #top .logo b{color:var(--gold)}
 #top .ver{font-size:11px;color:var(--txt2);background:#eef3f9;border:1px solid var(--line);padding:2px 8px;border-radius:10px;white-space:nowrap}
+#creditBtn{align-self:center;display:inline-flex;align-items:center;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--gold2);background:linear-gradient(180deg,#fff8e8,#f6e7c6);border:1px solid #e2c98d;padding:4px 12px;border-radius:10px;white-space:nowrap;transition:border-color .16s,box-shadow .16s,color .16s}
+#creditBtn:hover{border-color:var(--gold);color:#7a5310;box-shadow:0 2px 8px rgba(200,144,28,.25)}
+#creditModal{position:fixed;inset:0;z-index:120;background:rgba(20,30,45,.42);display:flex;align-items:center;justify-content:center;padding:20px}
+#creditModal[hidden]{display:none}
+#creditBox{background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(20,35,60,.28);width:min(560px,94vw);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+#creditBox .chd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);font-size:14px;font-weight:800;color:var(--txt)}
+#creditBox .chd button{background:none;border:none;font-size:22px;line-height:1;color:var(--txt2);cursor:pointer;padding:0 4px}
+#creditBox .cbd{padding:16px 18px;overflow:auto}
+.crlist{display:flex;flex-direction:column;gap:10px}
+.crrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fafcff}
+.crno{width:24px;height:24px;border-radius:50%;background:linear-gradient(180deg,#e9c56a,#c8901c);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 1px 3px rgba(140,90,10,.35)}
+.crbody{display:flex;flex-direction:column;gap:3px;min-width:0}
+.crname{font-size:13.5px;font-weight:800;color:var(--txt);letter-spacing:.2px}
+.crrole{font-size:11.5px;color:var(--txt2);line-height:1.5}
+.crfoot{margin-top:14px;font-size:11.5px;color:var(--txt3);line-height:1.7}
+.crsec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;font-weight:800;letter-spacing:1px;color:var(--gold2)}
+.crlinks{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.crlinks a{font-size:12px;color:var(--accent);text-decoration:none;line-height:1.5;word-break:break-word}
+.crlinks a:hover{text-decoration:underline}
+.crlinks a::after{content:" \2197";font-size:10px;color:var(--txt3)}
 #searchWrap{position:relative;margin-left:auto}
 #search{width:230px;background:#ffffff;border:1px solid var(--line);color:var(--txt);padding:7px 12px;border-radius:8px;font-size:13px;outline:none}
 #search::placeholder{color:#93a1b3}
@@ -78,9 +98,6 @@ button{font-family:inherit;cursor:pointer}
 .bgfig .fgslot{position:relative;width:94%;height:calc(100% - 34px);display:flex;align-items:flex-end;justify-content:center}
 .bgfig img{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 10px 18px rgba(40,60,90,.28)) brightness(.98) saturate(.96);opacity:.9;display:none}
 .bgfig.hasimg img{display:block}
-.bgfig .fgph{position:absolute;left:5%;right:5%;bottom:0;height:82%;border:2px dashed rgba(122,142,172,.40);border-radius:12px;background:rgba(255,255,255,.20);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#8494ab;font-size:11px;letter-spacing:2px}
-.bgfig.hasimg .fgph{display:none}
-.bgfig .fgph .plus{font-size:24px;line-height:1;opacity:.5;font-weight:300}
 #figModal{position:fixed;inset:0;z-index:120;background:rgba(20,30,45,.42);display:flex;align-items:center;justify-content:center;padding:20px}
 #figModal[hidden]{display:none}
 #figBox{background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(20,35,60,.28);width:min(720px,94vw);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
@@ -423,6 +440,7 @@ summary{cursor:pointer;font-size:12px;color:var(--accent);user-select:none}
 <div id="top">
   <div class="logo"><span data-zh="⚔ 战争雷霆" data-en="⚔ War Thunder ">⚔ 战争雷霆</span><b data-zh="研发计算器" data-en="RP Calculator">研发计算器</b></div>
   <span class="ver" id="verBadge"></span>
+  <button id="creditBtn" data-zh="贡献" data-en="Credits" data-zh-title="查看 AI 生成贡献名单" data-en-title="AI contribution credits" title="查看 AI 生成贡献名单">贡献</button>
   <div id="searchWrap">
     <input id="search" data-zh-ph="搜索载具（中文/英文）…" data-en-ph="Search vehicles (CN / EN)…" placeholder="搜索载具（中文/英文）…" autocomplete="off">
     <div id="searchResults"></div>
@@ -456,10 +474,10 @@ summary{cursor:pointer;font-size:12px;color:var(--accent);user-select:none}
       <div id="bgVeil"></div>
       <div id="bgTitle"><div class="bn" id="bgName"></div><div class="bs" id="bgSub"></div></div>
       <div id="bgFigs">
-        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""><div class="fgph"><span class="plus">+</span><span data-zh="待上传" data-en="Empty">待上传</span></div></div></div>
-        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""><div class="fgph"><span class="plus">+</span><span data-zh="待上传" data-en="Empty">待上传</span></div></div></div>
-        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""><div class="fgph"><span class="plus">+</span><span data-zh="待上传" data-en="Empty">待上传</span></div></div></div>
-        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""><div class="fgph"><span class="plus">+</span><span data-zh="待上传" data-en="Empty">待上传</span></div></div></div>
+        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""></div></div>
+        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""></div></div>
+        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""></div></div>
+        <div class="bgfig"><div class="fgn"></div><div class="fgslot"><img alt=""></div></div>
       </div>
     </div>
     <div id="treeScroll">
@@ -570,6 +588,27 @@ summary{cursor:pointer;font-size:12px;color:var(--accent);user-select:none}
     <div class="fbd">
       <div id="figSlots"></div>
       <div class="figtip" id="figTip"></div>
+    </div>
+  </div>
+</div>
+<div id="creditModal" hidden>
+  <div id="creditBox">
+    <div class="chd"><span data-zh="贡献名单" data-en="Credits">贡献名单</span><button id="creditClose" aria-label="close">×</button></div>
+    <div class="cbd">
+      <div class="crlist">
+        <div class="crrow"><div class="crno">1</div><div class="crbody"><div class="crname">DeepSeek-V4.1-Flash</div><div class="crrole" data-zh="AI 编程：页面与代码生成" data-en="AI coding: page and code generation">AI 编程：页面与代码生成</div></div></div>
+        <div class="crrow"><div class="crno">2</div><div class="crbody"><div class="crname">Google Nano Banana</div><div class="crrole" data-zh="AI 绘画：背景人物立绘生成" data-en="AI painting: background portrait generation">AI 绘画：背景人物立绘生成</div></div></div>
+        <div class="crrow"><div class="crno">3</div><div class="crbody"><div class="crname">Qwen4-Max</div><div class="crrole" data-zh="AI 素材：画面素材生成" data-en="AI assets: visual asset generation">AI 素材：画面素材生成</div></div></div>
+      </div>
+      <div class="crsec" data-zh="参考网站" data-en="Reference sites">参考网站</div>
+      <div class="crlinks">
+        <a href="https://github.com/Sgambe33/WarThunder-Vehicles-API" target="_blank" rel="noopener" data-zh="War Thunder Vehicles API（Sgambe33）— 载具数据与图片" data-en="War Thunder Vehicles API (Sgambe33) — vehicle data and images">War Thunder Vehicles API（Sgambe33）— 载具数据与图片</a>
+        <a href="https://wtgrind.app" target="_blank" rel="noopener" data-zh="wtgrind.app — 科技树布局" data-en="wtgrind.app — tech tree layout">wtgrind.app — 科技树布局</a>
+        <a href="https://github.com/gszabi99/War-Thunder-Datamine" target="_blank" rel="noopener" data-zh="gszabi99/War-Thunder-Datamine — shop.blkx（高级 / 隐藏载具原生列与顺序）" data-en="gszabi99/War-Thunder-Datamine — shop.blkx (native premium / hidden vehicle columns and order)">gszabi99/War-Thunder-Datamine — shop.blkx（高级 / 隐藏载具原生列与顺序）</a>
+        <a href="https://github.com/gszabi99/War-Thunder-Datamine" target="_blank" rel="noopener" data-zh="gszabi99/War-Thunder-Datamine — 语言包" data-en="gszabi99/War-Thunder-Datamine — localization pack">gszabi99/War-Thunder-Datamine — 语言包</a>
+        <a href="https://wiki.warthunder.com" target="_blank" rel="noopener" data-zh="wiki.warthunder.com — 研发规则" data-en="wiki.warthunder.com — research rules">wiki.warthunder.com — 研发规则</a>
+      </div>
+      <div class="crfoot" data-zh="以上 AI 参与了本工具的页面开发与画面素材生成。" data-en="These AI models contributed to the page development and visual assets of this tool.">以上 AI 参与了本工具的页面开发与画面素材生成。</div>
     </div>
   </div>
 </div>
@@ -1748,6 +1787,11 @@ el('figBtn').onclick=openFigModal;
 el('figClose').onclick=closeFigModal;
 el('figModal').addEventListener('click',e=>{if(e.target===el('figModal'))closeFigModal();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('figModal')&&!el('figModal').hidden)closeFigModal();});
+// AI contribution credits modal
+el('creditBtn').onclick=()=>{el('creditModal').hidden=false;};
+el('creditClose').onclick=()=>{el('creditModal').hidden=true;};
+el('creditModal').addEventListener('click',e=>{if(e.target===el('creditModal'))el('creditModal').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('creditModal')&&!el('creditModal').hidden)el('creditModal').hidden=true;});
 
 // drawer buttons
 el('sideClose').onclick=()=>{state.sideOpen=false;syncSide();};
