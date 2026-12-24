@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>战争雷霆研发计算器 · 全科技树</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
@@ -17,7 +17,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--txt);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:14px;overflow:hidden;display:flex;flex-direction:column;height:100vh}
+body{background:var(--bg);color:var(--txt);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:14px;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh}
 button{font-family:inherit;cursor:pointer}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:#c3cedb;border-radius:5px;border:2px solid #eef2f7}
@@ -434,13 +434,72 @@ summary{cursor:pointer;font-size:12px;color:var(--accent);user-select:none}
 .node.sp .cost .cur{vertical-align:-1px}
 .wtstate{min-width:22px}
 @media(max-width:980px){:root{--sidew:320px}#legend{display:none}#top .ver{display:none}#top{gap:9px}#search{width:170px}}
+/* ---- mobile / narrow screens ---- */
+#topL,#topR{display:contents}
+@media(max-width:860px){
+  #top{flex-direction:column;align-items:stretch;height:auto;gap:6px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top))}
+  #topL{display:flex;align-items:center;gap:8px;min-width:0}
+  #topR{display:flex;align-items:center;gap:6px;min-width:0}
+  #top .logo{font-size:15px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #top .ver{display:none}
+  #creditBtn{padding:3px 10px;font-size:11px;letter-spacing:0;flex-shrink:0}
+  #searchWrap{flex:1;min-width:0;margin-left:0}
+  #search{width:100%;padding:7px 10px;font-size:13px}
+  #searchResults{left:0;right:auto;width:min(320px,calc(100vw - 20px))}
+  .iconbtn{width:32px;height:32px;font-size:15px;flex-shrink:0}
+  #hidWrap{gap:5px;flex-shrink:0}
+  #hidWrap .hlab{display:inline-block;font-size:10px;letter-spacing:0;font-weight:700;white-space:nowrap}
+  #hidWrap .wtstate{display:none}
+  #hidWrap .wttrack{width:42px;height:22px}
+  #hidWrap .wtknob{width:16px;height:16px}
+  #hidToggle:checked + .wttrack .wtknob{left:21px}
+  #langWrap{padding-left:0;border-left:none;gap:0;flex-shrink:0}
+  #langWrap>span{display:none}
+  #langWrap select{padding:5px 4px;font-size:11.5px;max-width:72px}
+  #search{text-overflow:ellipsis}
+  #bar{flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px;flex-wrap:nowrap}
+  #nations,#branches{flex-wrap:nowrap!important;overflow-x:auto;width:100%;margin-left:0;gap:6px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #nations::-webkit-scrollbar,#branches::-webkit-scrollbar{display:none}
+  .nat,.br{padding:7px 12px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
+  #legend{display:none}
+  #sideMask{position:absolute;inset:0;z-index:15;background:rgba(15,25,40,.32);display:none}
+  body.sideopen #sideMask{display:block}
+  #side{position:absolute;top:0;right:0;bottom:0;width:min(360px,88vw);z-index:18;box-shadow:-8px 0 26px rgba(20,35,60,.22)}
+  #side.closed{width:0;box-shadow:none}
+  #sideIn{width:100%}
+  #sideOpen{top:58%;font-size:10px;padding:10px 5px;letter-spacing:1px}
+  #sideClose{width:32px;height:32px;font-size:16px;top:6px;right:6px}
+  #zoom{bottom:calc(10px + env(safe-area-inset-bottom));left:10px;padding:4px;gap:4px;border-radius:9px}
+  #zoom button{width:36px;height:36px;font-size:16px}
+  #zoom .zval{min-width:42px;padding:0 4px;font-size:11px}
+  #hint{display:none}
+}
+@media(max-width:560px){
+  #topR{flex-wrap:wrap;row-gap:6px}
+  #searchWrap{flex:1 1 100%;order:-1}
+  #search{padding:8px 10px;font-size:13.5px}
+  #langWrap{margin-left:auto}
+  .iconbtn{width:36px;height:36px;font-size:16px}
+  #hidWrap .wttrack{width:44px;height:23px}
+  #hidWrap .wtknob{width:17px;height:17px}
+  #hidToggle:checked + .wttrack .wtknob{left:22px}
+  #figSlots{grid-template-columns:repeat(2,1fr)}
+  #creditBox .cbd,#figBox .fbd{padding:12px}
+}
+@media(max-width:380px){
+  #top .logo{font-size:13.5px}
+  #langWrap select{max-width:64px}
+}
 </style>
 </head>
 <body>
 <div id="top">
+  <div id="topL">
   <div class="logo"><span data-zh="⚔ 战争雷霆" data-en="⚔ War Thunder ">⚔ 战争雷霆</span><b data-zh="研发计算器" data-en="RP Calculator">研发计算器</b></div>
   <span class="ver" id="verBadge"></span>
   <button id="creditBtn" data-zh="贡献" data-en="Credits" data-zh-title="查看 AI 生成贡献名单" data-en-title="AI contribution credits" title="查看 AI 生成贡献名单">贡献</button>
+  </div>
+  <div id="topR">
   <div id="searchWrap">
     <input id="search" data-zh-ph="搜索载具（中文/英文）…" data-en-ph="Search vehicles (CN / EN)…" placeholder="搜索载具（中文/英文）…" autocomplete="off">
     <div id="searchResults"></div>
@@ -459,6 +518,7 @@ summary{cursor:pointer;font-size:12px;color:var(--accent);user-select:none}
       <option value="zh">简体中文</option>
       <option value="en">English</option>
     </select>
+  </div>
   </div>
 </div>
 <div id="bar">
@@ -492,6 +552,7 @@ summary{cursor:pointer;font-size:12px;color:var(--accent);user-select:none}
     <div id="hint" data-zh="点击载具设为研发目标 · Ctrl+滚轮缩放 · 拖动浏览" data-en="Click a vehicle to set target · Ctrl+wheel to zoom · Drag to pan">点击载具设为研发目标 · Ctrl+滚轮缩放 · 拖动浏览</div>
   </div>
   </div>
+  <div id="sideMask"></div>
   <div id="side" class="closed">
    <button id="sideClose" data-zh-title="收起面板" data-en-title="Collapse panel" title="收起面板">✕</button>
    <div id="sideIn">
@@ -719,8 +780,8 @@ function buildFigSlots(){
   const names=figNames();
   el('figTitle').textContent=tr('背景人物图 · ','Background portraits · ')+natName(state.nation);
   el('figTip').innerHTML=tr(
-    '每个国家已内置一套 4 人合绘背景（上方姓名按顺序与人物对应）。点「上传」可为任意位置换成自己的图，或把图片直接拖进框里。<br>上传的图片只保存在本机浏览器中，不会上传到网络；只要有一个位置上传了图片，该国背景就改为按槽位单独显示。',
-    'Each nation ships with a built-in four-figure painting (the names above follow the figure order). Click “Upload” or drop an image to replace any slot.<br>Uploaded images stay in this browser only; as soon as one slot has an image the nation switches to per-slot display.');
+    '每个国家已内置 4 张人物立绘（上方姓名与人物对应）。点「上传」可为任意位置换成自己的图，或把图片直接拖进框里。<br>上传的图片只保存在本机浏览器中，不会上传到网络；只要有一个位置上传了图片，该国背景就改为按槽位单独显示。',
+    'Each nation ships with four built-in portraits (the names above follow the figure order). Click “Upload” or drop an image to replace any slot.<br>Uploaded images stay in this browser only; as soon as one slot has an image the nation switches to per-slot display.');
   wrap.innerHTML='';
   for(let i=0;i<4;i++){
     const key=state.nation+'_'+i,src=FIGCACHE[key]||'';
@@ -843,8 +904,8 @@ function cardDispName(v,isTT){
 function vehDispName(v){return LANG==='zh'?v.n:(v.e||v.sn_en||v.n);}
 const FLAGS={usa:'🇺🇸',germany:'🇩🇪',ussr:'☭',britain:'🇬🇧',japan:'🇯🇵',china:'🇨🇳',italy:'🇮🇹',france:'🇫🇷',sweden:'🇸🇪',israel:'🇮🇱'};
 const BRNAME={army:'陆战',aviation:'航空',ships:'舰艇',boats:'快艇',helicopters:'直升机'};
-let state={nation:'usa',branch:'army',target:null,owned:new Set(),zoom:0.7,goal:false,openFolder:null,sideOpen:false,showHidden:false};
-function syncSide(){const sd=el('side');if(sd)sd.classList.toggle('closed',!state.sideOpen);}
+let state={nation:'usa',branch:'army',target:null,owned:new Set(),zoom:(window.innerWidth<860?0.92:0.7),goal:false,openFolder:null,sideOpen:false,showHidden:false};
+function syncSide(){const sd=el('side');if(sd)sd.classList.toggle('closed',!state.sideOpen);document.body.classList.toggle('sideopen',!!state.sideOpen);}
 let VMAP={}; // id -> vehicle (current branch)
 let NINDEX=[]; // global search index
 
@@ -1780,7 +1841,7 @@ function renderRulesAbout(){
   if(el('verBadge'))el('verBadge').textContent=DATA.meta.version+' · '+DATA.meta.total+' '+tr('辆','vehicles');
 }
 renderRulesAbout();
-el('rulesBtn').onclick=()=>{const s=el('rulesSec');s.style.display=s.style.display==='none'?'block':'none';if(s.style.display==='block')s.scrollIntoView({behavior:'smooth'});};
+el('rulesBtn').onclick=()=>{const s=el('rulesSec');const show=s.style.display==='none';s.style.display=show?'block':'none';if(show){state.sideOpen=true;syncSide();setTimeout(()=>s.scrollIntoView({behavior:'smooth'}),320);}};
 
 // background portrait uploader
 el('figBtn').onclick=openFigModal;
@@ -1796,6 +1857,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('creditModal')&&
 // drawer buttons
 el('sideClose').onclick=()=>{state.sideOpen=false;syncSide();};
 el('sideOpen').onclick=()=>{state.sideOpen=true;syncSide();};
+el('sideMask').onclick=()=>{state.sideOpen=false;syncSide();};
 
 // init
 if(el('langSelect'))el('langSelect').value=LANG;
