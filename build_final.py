@@ -10,12 +10,11 @@ def b64(path):
 art = {}
 for n in NATS:
     flag = b64(os.path.join(ROOT, 'assets', 'flag_' + n + '.gif'))
-    # Built-in background strip (4 figures in one painting, transparent PNG).
-    # Per-slot uploads (IndexedDB) still override it at runtime.
+    # Built-in background portraits: four separate 680x680 transparent PNGs per
+    # nation (identical frame for all four). Per-slot uploads override them.
     art[n] = {
         'flag': 'data:image/gif;base64,' + flag,
-        'figs': [],
-        'strip': 'assets/figs/strip_' + n + '.png',
+        'figs': ['assets/figs/indiv/%s_%d.png' % (n, k) for k in range(4)],
     }
 artjson = json.dumps(art, ensure_ascii=False)
 out = tpl.replace('__DATA__', data).replace('__ART__', artjson)
