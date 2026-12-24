@@ -739,8 +739,9 @@ function updateBanner(){
 const CELLW=172, CELLH=98, NW=160, NH=88;
 const IMG_BASE='assets/tt/';                                   // local mirror (instant, no network latency)
 const IMG_REMOTE='https://wtvehiclesapi.duckdns.org/assets/techtrees/';
+const TT_EMBED=null;                                         // embedded thumbnails (single-file build) or null
 const PH_EMOJI={army:'🛡️',aviation:'✈️',ships:'🚢',boats:'🚤',helicopters:'🚁'};
-function imgUrl(id){return IMG_BASE+id.toLowerCase()+'.png';}
+function imgUrl(id){const k=String(id).toLowerCase();return (TT_EMBED&&TT_EMBED[k])||(IMG_BASE+k+'.png');}
 function imgFail(el){
   const b=el.dataset.b||'army';
   if(!el.dataset.fb&&el.dataset.id){el.dataset.fb='1';el.src=IMG_REMOTE+el.dataset.id+'.png';return;}

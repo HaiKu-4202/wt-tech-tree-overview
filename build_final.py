@@ -17,8 +17,8 @@ for n in NATS:
         'figs': ['assets/figs/indiv/%s_%d.png' % (n, k) for k in range(4)],
     }
 artjson = json.dumps(art, ensure_ascii=False)
-out = tpl.replace('__DATA__', data).replace('__ART__', artjson)
-assert '__DATA__' not in out and '__ART__' not in out
+out = tpl.replace('__DATA__', data).replace('__ART__', artjson).replace('__TT__', 'null')
+assert '__DATA__' not in out and '__ART__' not in out and '__TT__' not in out
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
 print('index.html bytes:', len(out.encode('utf-8')))
 for n in NATS:

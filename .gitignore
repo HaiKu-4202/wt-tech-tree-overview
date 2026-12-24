@@ -5,3 +5,4 @@ node_modules/
 *.genie
 .workbuddy/
 _zoom.html
+index_standalone.html
